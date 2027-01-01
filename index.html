@@ -358,6 +358,71 @@
       .garage-left { display: none; }
       .garage-rail { width: 100%; max-height: 55vh; }
     }
+    /* Multiplayer Lobby Modal & Live Race Standings */
+    #mp-modal {
+      position: absolute; inset: 0; z-index: 36;
+      background: rgba(5, 7, 11, 0.78);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .mp-card {
+      width: min(560px, 100%); max-height: 90vh; overflow-y: auto;
+      background: rgba(12, 15, 22, 0.96);
+      border: 1px solid var(--border-hi);
+      border-radius: 14px;
+      box-shadow: 0 28px 80px rgba(0,0,0,0.8);
+    }
+    .mp-body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 16px; }
+    .mp-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .mp-input {
+      flex: 1; min-width: 140px; padding: 11px 14px;
+      background: rgba(255,255,255,0.05); border: 1px solid var(--border-hi);
+      border-radius: 8px; color: var(--ink); font-size: 13px; font-weight: 700;
+      letter-spacing: 0.14em; text-transform: uppercase; outline: none;
+    }
+    .mp-input:focus { border-color: var(--gold); background: rgba(232,168,87,0.08); }
+    .mp-code-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 16px; border-radius: 10px;
+      background: linear-gradient(135deg, rgba(232,168,87,0.14), rgba(255,255,255,0.03));
+      border: 1px solid rgba(232,168,87,0.45);
+    }
+    .mp-code-val {
+      font-size: 28px; font-weight: 900; letter-spacing: 0.28em; color: var(--gold);
+      user-select: all;
+    }
+    .mp-status {
+      font-size: 11.5px; color: var(--muted); padding: 9px 12px;
+      background: rgba(255,255,255,0.035); border-radius: 8px;
+      border-left: 3px solid var(--gold);
+    }
+    .mp-status.err { border-left-color: var(--crimson); color: #fda4af; background: rgba(244,63,94,0.09); }
+    .mp-status.ok { border-left-color: var(--ok); color: #bbf7d0; background: rgba(74,222,128,0.08); }
+    .mp-roster { display: flex; flex-direction: column; gap: 8px; }
+    .mp-roster-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 8px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .mp-badge {
+      font-size: 9px; font-weight: 800; letter-spacing: 0.16em;
+      padding: 3px 7px; border-radius: 4px;
+      background: rgba(232,168,87,0.18); color: var(--gold);
+    }
+    #hud-mp-board {
+      position: absolute; top: 76px; left: 22px;
+      display: flex; flex-direction: column; gap: 5px;
+      min-width: 210px; pointer-events: none;
+    }
+    .mp-hud-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 6px 10px; border-radius: 7px;
+      background: rgba(8, 10, 16, 0.72); border: 1px solid rgba(255,255,255,0.12);
+      backdrop-filter: blur(8px); font-size: 11px; font-weight: 700;
+    }
+    .mp-hud-row.me { border-color: rgba(232,168,87,0.55); background: rgba(232,168,87,0.14); }
+    .mp-hud-row.out { opacity: 0.5; text-decoration: line-through; }
   </style>
 </head>
 <body>
@@ -433,6 +498,7 @@
             <button id="menu-mode-car" class="mode-pill" type="button">Saloon Cars</button>
           </div>
           <button id="btn-open-garage" class="btn" type="button">Atelier</button>
+          <button id="btn-open-mp" class="btn" type="button">Multiplayer</button>
           <button id="btn-open-settings" class="btn" type="button">System</button>
           <button id="btn-launch" class="btn btn-primary" type="button">Drive →</button>
         </div>
@@ -553,6 +619,8 @@
           <div id="hud-combo" class="hud-combo-inline mono">×2</div>
         </div>
       </div>
+
+      <div id="hud-mp-board" class="hidden"></div>
 
       <div id="hud-zone-banner" class="hud-zone-banner">
         <div style="font-size:9px;font-weight:700;letter-spacing:0.28em;color:var(--gold);">TUNNEL SECTOR</div>
@@ -726,12 +794,62 @@
         </div>
       </div>
     </div>
+    <!-- 7. ONLINE MULTIPLAYER LOBBY MODAL (Host & Join with 6-Char Room Code!) -->
+    <div id="mp-modal" class="hidden">
+      <div class="mp-card">
+        <div class="rail-head">
+          <div>
+            <div style="font-size:12px;font-weight:800;letter-spacing:0.22em;">MULTIPLAYER // ONLINE LOBBY</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;">Host a private tunnel room or join a friend with a 6-character code (up to 4 racers)</div>
+          </div>
+          <button id="btn-close-mp" class="btn btn-sm" type="button">Close</button>
+        </div>
+        <div class="mp-body">
+          <div>
+            <div style="font-size:10px;font-weight:800;letter-spacing:0.18em;color:var(--muted);margin-bottom:6px;">YOUR CALLSIGN</div>
+            <input id="mp-name" class="mp-input" type="text" maxlength="14" placeholder="RACER NAME" autocomplete="off" />
+          </div>
+
+          <div id="mp-status" class="mp-status">Choose Host Lobby to generate a room code, or enter a friend's code to join.</div>
+
+          <div id="mp-entry-actions" style="display:flex;flex-direction:column;gap:12px;">
+            <button id="btn-mp-host" class="btn btn-primary" type="button" style="width:100%;">Host New Lobby →</button>
+            <div class="mp-row">
+              <input id="mp-join-code" class="mp-input mono" type="text" maxlength="8" placeholder="ENTER 6-CHAR CODE" autocomplete="off" />
+              <button id="btn-mp-join" class="btn" type="button">Join Lobby</button>
+            </div>
+          </div>
+
+          <div id="mp-room-panel" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+            <div class="mp-code-box">
+              <div>
+                <div style="font-size:9.5px;font-weight:800;letter-spacing:0.22em;color:var(--muted);">ROOM CODE</div>
+                <div id="mp-room-code" class="mp-code-val mono">------</div>
+              </div>
+              <button id="btn-mp-copy" class="btn btn-sm" type="button">Copy Code</button>
+            </div>
+
+            <div>
+              <div style="font-size:10px;font-weight:800;letter-spacing:0.18em;color:var(--muted);margin-bottom:6px;">CONNECTED RACERS (<span id="mp-count">1</span>/4)</div>
+              <div id="mp-roster" class="mp-roster"></div>
+            </div>
+
+            <div class="mp-row">
+              <button id="btn-mp-start" class="btn btn-primary" style="flex:1;" type="button">Start Multiplayer Race →</button>
+              <button id="btn-mp-leave" class="btn" type="button">Leave Lobby</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="shaders.js"></script>
   <script src="audio.js"></script>
   <script src="car-models.js"></script>
   <script src="meshes.js"></script>
+  <script src="multiplayer.js"></script>
   <script src="game.js"></script>
   <script>
   (() => {
@@ -820,6 +938,19 @@
           if (h.combo > 1) { hudComboEl.textContent = `×${h.combo}`; hudComboWrap.classList.remove('hidden'); }
           else hudComboWrap.classList.add('hidden');
         }
+        if (h.mpStandings && h.mpStandings.length > 0) {
+          const board = $('hud-mp-board');
+          board.classList.remove('hidden');
+          let html = '';
+          for (let i = 0; i < h.mpStandings.length; i++) {
+            const r = h.mpStandings[i];
+            const gapTxt = r.isMe ? `${r.kmh} KM/H` : (r.alive ? `${r.gapM >= 0 ? '+' : ''}${r.gapM}M · ${r.kmh}` : 'CRASHED');
+            html += `<div class="mp-hud-row${r.isMe ? ' me' : ''}${r.alive ? '' : ' out'}"><span>#${i + 1} ${r.name}</span><span class="mono" style="color:${r.isMe ? 'var(--gold)' : '#cbd5e1'}">${gapTxt}</span></div>`;
+          }
+          board.innerHTML = html;
+        } else {
+          $('hud-mp-board').classList.add('hidden');
+        }
         if (h.policeActive !== lastPolActive || (h.policeActive && (h.policeDist !== lastPolDist || h.policePhase !== lastPolPhase))) {
           lastPolActive = h.policeActive;
           lastPolDist = h.policeDist;
@@ -882,7 +1013,13 @@
         $('tel-hdr').textContent = t.hdr;
       },
       onSettingsSync(s) { syncSettingsUI(s); },
-      onCustomSync(c, sc) { syncGarageUI(c, sc); renderPartsList(); }
+      onCustomSync(c, sc) {
+        syncGarageUI(c, sc);
+        renderPartsList();
+        if (window.TRMulti && window.TRMulti.isActive()) {
+          window.TRMulti.updateProfile(getMyMpProfile());
+        }
+      }
     });
 
     let activeGarageTab = 'style';
@@ -1133,9 +1270,122 @@
       renderPartsList();
     });
     $('btn-garage-ride').addEventListener('click', () => engine.startRace());
-    $('btn-over-retry').addEventListener('click', () => engine.startRace());
+    $('btn-over-retry').addEventListener('click', () => {
+      if (window.TRMulti && window.TRMulti.getRole() === 'host') {
+        window.TRMulti.hostStartRace(engine.getCustom().vehicleType);
+      } else {
+        engine.startRace();
+      }
+    });
     $('btn-over-garage').addEventListener('click', () => engine.openGarage());
     $('btn-over-menu').addEventListener('click', () => engine.openMenu());
+
+    // ---------------- Online Multiplayer Lobby Wiring (Host / Join by 6-Char Code) ----------------
+    const mpModal = $('mp-modal');
+    const mpNameInput = $('mp-name');
+    const mpStatusEl = $('mp-status');
+    const mpEntryActions = $('mp-entry-actions');
+    const mpRoomPanel = $('mp-room-panel');
+    const mpRoomCodeEl = $('mp-room-code');
+    const mpRosterEl = $('mp-roster');
+    const mpCountEl = $('mp-count');
+    const mpStartBtn = $('btn-mp-start');
+
+    const savedMpName = localStorage.getItem('apexTunnelMpName') || ('RACER-' + Math.floor(100 + Math.random() * 900));
+    mpNameInput.value = savedMpName;
+    mpNameInput.addEventListener('input', () => {
+      const val = mpNameInput.value.trim().toUpperCase() || 'RACER';
+      localStorage.setItem('apexTunnelMpName', val);
+      if (window.TRMulti && window.TRMulti.isActive()) window.TRMulti.updateProfile(getMyMpProfile());
+    });
+
+    function getMyMpProfile() {
+      const c = engine.getCustom();
+      const isCar = c.vehicleType === 'car';
+      const cat = isCar ? window.TRMeshes.CAR_CATALOG : window.TRMeshes.SCOOTER_CATALOG;
+      const vid = isCar ? c.carId : c.scooterId;
+      const spec = cat.find(s => s.id === vid) || cat[0];
+      return {
+        name: (mpNameInput.value.trim().toUpperCase() || 'RACER').slice(0, 14),
+        vehicleType: c.vehicleType,
+        vehicleId: vid,
+        vehicleName: spec ? spec.name : vid,
+        paintId: c.paintId,
+        trimId: c.trimId,
+        ledId: c.ledId,
+        helmetId: c.helmetId,
+        goggleId: c.goggleId
+      };
+    }
+
+    function setMpStatus(text, kind) {
+      mpStatusEl.textContent = text;
+      mpStatusEl.className = 'mp-status' + (kind ? ' ' + kind : '');
+    }
+
+    if (window.TRMulti) {
+      window.TRMulti.setCallbacks({
+        onStatus(st) {
+          const inRoom = st.role !== 'none';
+          mpEntryActions.classList.toggle('hidden', inRoom);
+          mpRoomPanel.classList.toggle('hidden', !inRoom);
+          mpRoomCodeEl.textContent = st.code || '------';
+          mpStartBtn.classList.toggle('hidden', st.role !== 'host');
+          $('btn-open-mp').textContent = inRoom ? `Lobby · ${st.code}` : 'Multiplayer';
+          setMpStatus(st.text, st.state === 'ready' ? 'ok' : '');
+        },
+        onRoster(players) {
+          mpCountEl.textContent = String(players.length);
+          mpRosterEl.innerHTML = players.map(p => {
+            const roleTag = p.isHost ? '<span class="mp-badge">HOST</span>' : '<span class="mp-badge" style="background:rgba(56,189,248,0.16);color:#38bdf8;">GUEST</span>';
+            return `<div class="mp-roster-item"><div><strong>${p.name || 'RACER'}</strong><div style="font-size:10.5px;color:var(--muted);margin-top:2px;">${p.vehicleName || p.vehicleId || ''}</div></div>${roleTag}</div>`;
+          }).join('');
+        },
+        onRaceStart(opts) {
+          mpModal.classList.add('hidden');
+          gameoverModal.classList.add('hidden');
+          engine.startRace(opts);
+        },
+        onEvent(msg) {
+          const stack = $('hud-popups');
+          if (stack) {
+            const el = document.createElement('div');
+            el.className = 'popup-item';
+            el.style.color = '#38bdf8';
+            el.innerHTML = `MULTIPLAYER<span class="popup-sub mono">${msg}</span>`;
+            stack.appendChild(el);
+            setTimeout(() => el.remove(), 2200);
+          }
+        },
+        onError(msg) {
+          setMpStatus(msg, 'err');
+        }
+      });
+    }
+
+    $('btn-open-mp').addEventListener('click', () => mpModal.classList.remove('hidden'));
+    $('btn-close-mp').addEventListener('click', () => mpModal.classList.add('hidden'));
+    $('btn-mp-host').addEventListener('click', () => window.TRMulti && window.TRMulti.hostLobby(getMyMpProfile()));
+    $('btn-mp-join').addEventListener('click', () => window.TRMulti && window.TRMulti.joinLobby($('mp-join-code').value, getMyMpProfile()));
+    $('mp-join-code').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && window.TRMulti) window.TRMulti.joinLobby($('mp-join-code').value, getMyMpProfile());
+    });
+    $('btn-mp-copy').addEventListener('click', () => {
+      const code = window.TRMulti ? window.TRMulti.getCode() : '';
+      if (!code) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => {
+          $('btn-mp-copy').textContent = 'Copied!';
+          setTimeout(() => { $('btn-mp-copy').textContent = 'Copy Code'; }, 1400);
+        }).catch(() => {});
+      }
+    });
+    $('btn-mp-start').addEventListener('click', () => {
+      if (window.TRMulti) window.TRMulti.hostStartRace(engine.getCustom().vehicleType);
+    });
+    $('btn-mp-leave').addEventListener('click', () => {
+      if (window.TRMulti) window.TRMulti.leave();
+    });
 
     function openSettingsStandalone() {
       settingsOpenedFromPause = false;
