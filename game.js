@@ -59,10 +59,10 @@ window.TRGame = (() => {
   };
 
   const ZONES = [
-    { name: 'HARBOR EXPRESS TUBE',   lamp: [0.95, 0.98, 1.05], fog: [0.032, 0.056, 0.082], wall: [0.18, 0.24, 0.29], concrete: [0.11, 0.13, 0.16], stripe: [0.08, 0.85, 1.00], fogDensity: 0.0185 },
-    { name: 'SODIUM CITY UNDERPASS', lamp: [1.06, 0.74, 0.36], fog: [0.064, 0.042, 0.024], wall: [0.27, 0.22, 0.17], concrete: [0.14, 0.12, 0.10], stripe: [1.00, 0.52, 0.08], fogDensity: 0.0190 },
-    { name: 'NEO-TOKYO BYPASS',      lamp: [0.84, 0.68, 1.16], fog: [0.050, 0.030, 0.078], wall: [0.20, 0.17, 0.28], concrete: [0.11, 0.10, 0.15], stripe: [0.85, 0.25, 1.00], fogDensity: 0.0188 },
-    { name: 'DEEP BORE AUTOBAHN',    lamp: [1.08, 0.54, 0.38], fog: [0.064, 0.028, 0.025], wall: [0.26, 0.17, 0.16], concrete: [0.13, 0.10, 0.10], stripe: [1.00, 0.22, 0.26], fogDensity: 0.0192 }
+    { name: 'HARBOR EXPRESS TUBE',   lamp: [0.95, 0.98, 1.05], fog: [0.032, 0.056, 0.082], wall: [0.18, 0.24, 0.29], concrete: [0.11, 0.13, 0.16], stripe: [0.08, 0.85, 1.00], fogDensity: 0.0108 },
+    { name: 'SODIUM CITY UNDERPASS', lamp: [1.06, 0.74, 0.36], fog: [0.064, 0.042, 0.024], wall: [0.27, 0.22, 0.17], concrete: [0.14, 0.12, 0.10], stripe: [1.00, 0.52, 0.08], fogDensity: 0.0112 },
+    { name: 'NEO-TOKYO BYPASS',      lamp: [0.84, 0.68, 1.16], fog: [0.050, 0.030, 0.078], wall: [0.20, 0.17, 0.28], concrete: [0.11, 0.10, 0.15], stripe: [0.85, 0.25, 1.00], fogDensity: 0.0110 },
+    { name: 'DEEP BORE AUTOBAHN',    lamp: [1.08, 0.54, 0.38], fog: [0.064, 0.028, 0.025], wall: [0.26, 0.17, 0.16], concrete: [0.13, 0.10, 0.10], stripe: [1.00, 0.22, 0.26], fogDensity: 0.0114 }
   ];
 
   // 10 Rich Real-World Double-Coat Metallic & Pearlescent Automotive Paint Finishes!
@@ -199,6 +199,9 @@ window.TRGame = (() => {
     const tftCtx = tftCanvas.getContext('2d');
     let tftTex = null;
     let lastTftDraw = -1;
+    let lastTftKmh = -1;
+    let lastTftEqTick = -1;
+    let lastTftWasCar = false;
     let lastTftKey = '';
 
     function initTftTexture() {
@@ -215,10 +218,14 @@ window.TRGame = (() => {
     function updateTftDisplay(kmh, accelerating, braking, comboVal, scSpec, ledSpec) {
       if (!tftTex) return;
       const isCar = isCarMode();
-      const eqTick = isCar ? Math.floor(time * 5) : 0;
-      const key = `${isCar ? 1 : 0}|${Math.round(kmh)}|${accelerating ? 1 : 0}|${braking ? 1 : 0}|${comboVal}|${scSpec.id}|${eqTick}`;
+      const kmhInt = Math.round(kmh);
+      const eqTick = isCar ? Math.floor(time * 8) : 0;
+      const key = `${isCar ? 1 : 0}|${kmhInt}|${accelerating ? 1 : 0}|${braking ? 1 : 0}|${comboVal}|${scSpec.id}|${eqTick}`;
       if (key === lastTftKey) return;
       lastTftKey = key;
+      const needRadio = isCar && (eqTick !== lastTftEqTick || !lastTftWasCar);
+      lastTftWasCar = isCar;
+      if (needRadio) lastTftEqTick = eqTick;
       const c = tftCtx;
       const W = 256, H = 160;
       const topCapKmh = scSpec.topKmh;
@@ -255,7 +262,8 @@ window.TRGame = (() => {
       c.fillText(modeTxt, W * 0.50, 19);
 
       c.textAlign = 'right';
-      const gear = Math.max(1, Math.min(8, Math.floor(kmh / 33) + 1));
+      const gearStep = Math.max(30, topCapKmh / 7.4);
+      const gear = Math.max(1, Math.min(8, Math.floor(kmh / gearStep) + 1));
       if (isCar) {
         c.fillStyle = '#4ade80';
         c.fillText(`90°C · OK`, W - 13, 19);
@@ -269,7 +277,7 @@ window.TRGame = (() => {
       // Precision Segmented Tachometer RPM / Torque Bar
       const segs = 24;
       const ratio = isCar
-        ? Math.min(1, 0.24 + (((kmh % 33) / 33) * 0.72) + (accelerating ? 0.08 : 0))
+        ? Math.min(1, 0.24 + (((kmh % gearStep) / gearStep) * 0.72) + (accelerating ? 0.08 : 0))
         : Math.min(1, kmh / Math.max(100, topCapKmh));
       for (let i = 0; i < segs; i++) {
         const active = (i / segs) < ratio;
@@ -341,8 +349,8 @@ window.TRGame = (() => {
       c.fillStyle = '#cbd5e1';
       c.fillText(`TOP ${topCapKmh}`, W - 13, 144);
 
-      // ======== RIGHT PANEL (256..512): CENTER RADIO / INFOTAINMENT / CLIMATE DISPLAY (CAR MODE!) ========
-      if (isCar) {
+      // ======== RIGHT PANEL (256..512): CENTER RADIO / INFOTAINMENT / CLIMATE DISPLAY (Only redrawn at 8 Hz for max FPS!) ========
+      if (needRadio) {
         const ox = 256;
         c.fillStyle = '#090b10';
         c.fillRect(ox, 0, W, H);
@@ -706,15 +714,18 @@ window.TRGame = (() => {
       shakeTime = 0; shakeMag = 0;
       flashAmt = 0; flashColor = [1.0, 0.2, 0.25];
 
-      // Seed opening highway traffic (busy multi-lane highway in both modes!)
+      // Seed opening highway traffic all the way down the extended 180m expressway!
       if (isCar) {
         spawnVehicle(0, -36, 'sedan');
         spawnVehicle(3, -46, 'semi');
         spawnVehicle(2, -56, 'suv');
         spawnVehicle(1, -68, 'muscle');
-        spawnVehicle(0, -80, 'hatchback');
-        spawnVehicle(3, -92, 'van');
-        spawnVehicle(2, -102, 'supercar');
+        spawnVehicle(0, -82, 'hatchback');
+        spawnVehicle(3, -96, 'van');
+        spawnVehicle(2, -112, 'supercar');
+        spawnVehicle(1, -128, 'sedan');
+        spawnVehicle(3, -146, 'semi');
+        spawnVehicle(0, -162, 'muscle');
       } else {
         // Intense heavy rush-hour gridlock right from the start in Scooter Mode!
         spawnVehicle(0, -24, 'sedan');
@@ -729,6 +740,10 @@ window.TRGame = (() => {
         spawnVehicle(2, -80, 'sedan');
         spawnVehicle(3, -86, 'semi');
         spawnVehicle(1, -94, 'hatchback');
+        spawnVehicle(0, -112, 'muscle');
+        spawnVehicle(2, -126, 'van');
+        spawnVehicle(3, -142, 'semi');
+        spawnVehicle(1, -158, 'sedan');
       }
     }
 
@@ -793,12 +808,12 @@ window.TRGame = (() => {
       // Traffic escalates every 500m — Scooter Mode is packed bumper-to-bumper rush hour for intense lane-splitting!
       const tier = trafficTier;
       const isCar = isCarMode();
-      const maxAhead = isCar ? Math.min(24, 12 + tier * 3) : Math.min(38, 24 + tier * 4);
+      const maxAhead = isCar ? Math.min(28, 16 + tier * 3) : Math.min(44, 28 + tier * 4);
       let aheadCount = 0;
       for (const v of vehicles) { if (v.z < 12) aheadCount++; }
       if (aheadCount >= maxAhead) return;
 
-      const zSpawn = -104;
+      const zSpawn = -176;
       const blockedPad = isCar ? Math.max(9.2, 16.2 - tier * 1.1) : Math.max(4.6, 8.8 - tier * 0.75);
       const clearPad = isCar ? Math.max(3.4, 5.8 - tier * 0.35) : Math.max(1.8, 3.2 - tier * 0.25);
       const blocked = new Set();
@@ -1065,9 +1080,10 @@ window.TRGame = (() => {
       player.speed = player.kmh / 3.6;
       const wheelR = isCar ? 0.35 : Math.max(0.10, sc.tireR || 0.15);
       player.wheelRot = (player.wheelRot + (player.speed / wheelR) * dt) % 628.3185;
-      // Live Automatic/Paddle Gear-Shift Hand Animation: right hand leaves wheel, shifts gear, and returns!
+      // Live Automatic/Paddle Gear-Shift Hand Animation (scales smoothly across real-life top speeds up to 330 km/h!)
       if (isCar) {
-        const curGear = Math.max(1, Math.min(8, Math.floor(player.kmh / 33) + 1));
+        const gearStep = Math.max(30, sc.topKmh / 7.4);
+        const curGear = Math.max(1, Math.min(8, Math.floor(player.kmh / gearStep) + 1));
         if (curGear !== player.gear && player.kmh > 14) {
           player.shiftDir = curGear > player.gear ? 1 : -1;
           player.gear = curGear;
@@ -1333,8 +1349,8 @@ window.TRGame = (() => {
           v.passed = true;
           if (!v.nearMissed && player.kmh > 85 && Math.abs(player.x - v.x) < 3.6) window.TRAudio.playWhoosh(0.65, v.isTruck);
         }
-        // Keep overtaken vehicles alive behind the player up to +82m so they recede realistically in the rearview mirror!
-        if (v.z - v.lenF > 82 || v.z + v.lenR < -135) vehicles.splice(i, 1);
+        // Keep overtaken vehicles alive behind the player up to +82m and far ahead to -220m!
+        if (v.z - v.lenF > 82 || v.z + v.lenR < -220) vehicles.splice(i, 1);
       }
 
       // ---------------- Police Interceptor Pursuit (Every 1,000 Meters!) ----------------
@@ -1461,28 +1477,39 @@ window.TRGame = (() => {
       if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
       if (flashAmt > 0) flashAmt = Math.max(0, flashAmt - dt * 1.9);
 
-      // Update live 3D cockpit screen texture (10 Hz, zero mipmap stall, only uploads when text changes!)
-      if (time - lastTftDraw >= 0.10) {
+      // Instant 1-km/h Speedometer Updates (110 -> 111 -> 112 with zero skipped numbers!) + 8 Hz radio EQ!
+      const curKmhInt = Math.round(player.kmh);
+      if (curKmhInt !== lastTftKmh || (time - lastTftDraw) >= 0.08) {
+        lastTftKmh = curKmhInt;
         lastTftDraw = time;
         updateTftDisplay(player.kmh, player.accelerating, player.braking, combo, sc, led);
       }
 
       const policeProx = police.active ? Math.max(0.14, Math.min(1.0, 1.0 - police.z / 58.0)) : 0.0;
       window.TRAudio.updateEngine(player.kmh, player.accelerating && player.kmh > 100, settings.wetness, true, player.rumble, policeProx, dt, isCar);
-      uiCallbacks.onHudUpdate({
-        score: Math.floor(score),
-        distance: Math.floor(distance),
-        kmh: Math.round(player.kmh),
-        hp: player.hp,
-        maxHp: player.maxHp,
-        combo,
-        zone: ZONES[zoneIndex].name,
-        policeActive: police.active,
-        policeDist: Math.max(0, Math.round(police.z)),
-        policePhase: Math.floor(time * 9.5) % 2,
-        hideCornerMirror: isCar && camMode === 0
-      });
+      const hudDist = Math.floor(distance);
+      const hudPolDist = Math.max(0, Math.round(police.z));
+      const hudPolPhase = Math.floor(time * 9.5) % 2;
+      if (curKmhInt !== lastHudKmh || hudDist !== lastHudDist || combo !== lastHudCombo || police.active !== lastHudPol || (police.active && (hudPolDist !== lastHudPolDist || hudPolPhase !== lastHudPolPhase))) {
+        lastHudKmh = curKmhInt; lastHudDist = hudDist; lastHudCombo = combo;
+        lastHudPol = police.active; lastHudPolDist = hudPolDist; lastHudPolPhase = hudPolPhase;
+        hudPayload.score = Math.floor(score);
+        hudPayload.distance = hudDist;
+        hudPayload.kmh = curKmhInt;
+        hudPayload.hp = player.hp;
+        hudPayload.maxHp = player.maxHp;
+        hudPayload.combo = combo;
+        hudPayload.zone = ZONES[zoneIndex].name;
+        hudPayload.policeActive = police.active;
+        hudPayload.policeDist = hudPolDist;
+        hudPayload.policePhase = hudPolPhase;
+        hudPayload.hideCornerMirror = isCar && camMode === 0;
+        uiCallbacks.onHudUpdate(hudPayload);
+      }
     }
+
+    let lastHudKmh = -1, lastHudDist = -1, lastHudCombo = -1, lastHudPol = false, lastHudPolDist = -1, lastHudPolPhase = -1;
+    const hudPayload = { score: 0, distance: 0, kmh: 0, hp: 1, maxHp: 1, combo: 1, zone: '', policeActive: false, policeDist: 0, policePhase: 0, hideCornerMirror: false };
 
     // ---------------- WebGL2 Render Helpers (Zero-Allocation Uniform Cache!) ----------------
     const mProj = M4.create(), mView = M4.create(), mViewProj = M4.create(), mModel = M4.create();
@@ -2117,7 +2144,7 @@ window.TRGame = (() => {
           }
         }
 
-        const maxDist = isMirror ? 70 : (isReflection ? 72 : (settings.preset === 'maxfps' ? 86 : 104));
+        const maxDist = isMirror ? 64 : (isReflection ? 62 : (settings.preset === 'maxfps' ? 156 : 186));
         for (const v of vehicles) {
           if (isMirror) { if (v.z - v.lenF <= maxDist && v.z + v.lenR >= -2) visVehicles.push(v); }
           else if (isReflection) { if (v.z - v.lenF <= 6 && v.z + v.lenR >= -maxDist) visVehicles.push(v); }
@@ -2134,7 +2161,7 @@ window.TRGame = (() => {
           if (!m) continue;
           const absZ = Math.abs(v.z);
           // Apply subtle suspension body roll, yaw & brake nose-dive when maneuvering; zero-trig fast translate when cruising!
-          if (!fastPass && (Math.abs(v.roll) > 0.0015 || Math.abs(v.pitch) > 0.0015 || Math.abs(v.vx) > 0.05)) {
+          if (!fastPass && absZ < 68 && (Math.abs(v.roll) > 0.0015 || Math.abs(v.pitch) > 0.0015 || Math.abs(v.vx) > 0.05)) {
             setModelMatrix(u, v.x, 0, v.z, v.pitch, -v.vx * 0.022, v.roll);
           } else {
             setModelTranslate(u, v.x, 0, v.z);
@@ -2146,31 +2173,25 @@ window.TRGame = (() => {
             setMat(u, v.truckPaint.box, 0.54, 0.32, 0.38, 0.20, C_ONE, C_ZERO, 0.0, 0.0, 4.0);
             drawMesh(m.trim);
           } else {
-            // Solid dark interior lining on close/mid NPC cars so windows never show hollow back-culled metal!
-            if (!fastPass && absZ < 42) {
-              gl.cullFace(gl.FRONT);
-              setMat(u, C_INTERIOR_LINING, 0.0, 0.96, 0.0, 0.5, C_ONE, C_ZERO, 0.0, 0.0, 0.0);
-              drawMesh(m.paint);
-              gl.cullFace(gl.BACK);
-            }
+            // Single-pass painted body (NPC windows are 100% opaque limo-tinted — zero wasted back-face double draws for max FPS!)
             setMat(u, v.paint.base, v.paint.metal, v.paint.rough, v.paint.cc, 0.042, v.paint.tint, C_ZERO, 0.0, v.paint.flake || 0.85, 8.0);
             drawMesh(m.paint);
           }
 
-          // Ultra-Bright Red LED Taillights (always drawn so cars pierce the fog!)
+          // Ultra-Bright Red LED Taillights (always drawn so distant cars 180m ahead pierce the tunnel!)
           const tlPower = v.braking ? 14.0 : 8.8;
           setMat(u, C_TAIL, 0.1, 0.5, 0.0, 0.08, C_ONE, C_TAIL_EM, tlPower, 0.0, 0.0);
           drawMesh(m.taillight);
 
-          // Distant fogged vehicles (>72m) only need body silhouette + blazing taillights!
-          if (absZ > 72 && !isMirror) continue;
+          // Smart Distance LOD: cars beyond 56m only need silhouette + taillights (+ headlights in mirror) -> huge FPS win at 180m view distance!
+          if (absZ > 56 && !isMirror) continue;
 
           // Real 3D GPU-Spinning & Front-Steering Tires + Diamond-Cut 5-Spoke Alloy Rims (with Rotational Blur!)
-          if ((!fastPass && absZ < 58) || (fastPass && absZ < 32)) {
+          if ((!fastPass && absZ < 44) || (fastPass && absZ < 24)) {
             drawSpinningWheels(u, m, v.wheelRot, v.steerAngle, false, v.speed);
           }
 
-          if ((!fastPass && absZ < 45) || (fastPass && absZ < 28)) {
+          if ((!fastPass && absZ < 36) || (fastPass && absZ < 22)) {
             setMat(u, C_CARBON, 0.35, 0.44, 0.0, 0.08, C_ONE, C_ZERO, 0.0, 0.0, 2.0);
             drawMesh(m.carbon);
             if (m.rubber) {
@@ -2180,32 +2201,32 @@ window.TRGame = (() => {
           }
 
           // Deep 100% opaque limo-tinted reflective window glass!
-          if (m.glass) {
+          if (m.glass && absZ < 52) {
             setMat(u, C_GLASS, 0.05, 0.04, 1.0, 0.03, C_ONE, C_ZERO, 0.0, 0.0, 10.0);
             drawMesh(m.glass);
           }
 
-          if ((!fastPass && absZ < 32) || (fastPass && absZ < 20)) {
+          if ((!fastPass && absZ < 28) || (fastPass && absZ < 16)) {
             setMat(u, C_CHROME, 0.96, 0.13, 0.0, 0.08, C_ONE, C_ZERO, 0.0, 0.0, 7.0);
             drawMesh(m.chrome);
           }
 
-          if (!fastPass && absZ < 38) {
+          if (!fastPass && absZ < 30) {
             setMat(u, C_PLATE, 0.05, 0.35, 0.0, 0.08, C_ONE, C_PLATE_EM, 0.55, 0.0, 0.0);
             drawMesh(m.whitePlate);
           }
 
-          if (isMirror || absZ < 58) {
+          if (isMirror || absZ < 48) {
             setMat(u, C_HEAD, 0.1, 0.5, 0.0, 0.08, C_ONE, C_HEAD_EM, 8.5, 0.0, 0.0);
             drawMesh(m.headlight);
           }
 
-          if (!fastPass && m.amber && absZ < 58) {
+          if (!fastPass && m.amber && absZ < 44) {
             setMat(u, C_AMBER, 0.1, 0.5, 0.0, 0.08, C_ONE, C_AMBER_EM, 2.3, 0.0, 0.0);
             drawMesh(m.amber);
           }
 
-          if (!fastPass && blinkOn && v.signal !== 0) {
+          if (!fastPass && blinkOn && v.signal !== 0 && absZ < 56) {
             if (v.signal < 0 && m.turnLeft) {
               setMat(u, C_TURN_ON, 0.1, 0.5, 0.0, 0.08, C_ONE, C_TURN_EM, 11.5, 0.0, 0.0);
               drawMesh(m.turnLeft);
@@ -2280,10 +2301,10 @@ window.TRGame = (() => {
         gl.useProgram(activePBR.prog);
       }
 
-      // FRONT-TO-BACK EARLY-Z ORDER #4: Vaulted Highway Tunnel Bays (occluded pixels rejected by Hardware Early-Z!)
+      // FRONT-TO-BACK EARLY-Z ORDER #4: Vaulted Highway Tunnel Bays (180m Extended View Distance with Smart Far-Bay LOD!)
       const segLen = tunnelMesh.segLen;
       const scrollMod = tunnelScroll % segLen;
-      const bayCount = isMirror ? 1 : (isReflection ? 4 : (settings.preset === 'ultra' ? 6 : (settings.preset === 'maxfps' ? 4 : (settings.preset === 'high' || settings.preset === 'custom' ? 5 : 4))));
+      const bayCount = isMirror ? 1 : (isReflection ? 5 : (settings.preset === 'ultra' ? 11 : (settings.preset === 'maxfps' ? 8 : (settings.preset === 'high' || settings.preset === 'custom' ? 10 : 9))));
       const startBay = isMirror ? -4 : (isReflection ? 0 : -1);
       normIsIdentity = false;
 
@@ -2307,8 +2328,10 @@ window.TRGame = (() => {
         setMat(u, zone.lamp, 0.1, 0.5, 0.0, 0.08, C_ONE, zone.lamp, 3.1, 0.0, 0.0);
         drawMesh(tunnelMesh.lampEmissive);
 
-        setMat(u, zone.stripe, 0.1, 0.5, 0.0, 0.08, C_ONE, zone.stripe, 1.15, 0.0, 0.0);
-        drawMesh(tunnelMesh.accentStripe);
+        if (b < 6) {
+          setMat(u, zone.stripe, 0.1, 0.5, 0.0, 0.08, C_ONE, zone.stripe, 1.15, 0.0, 0.0);
+          drawMesh(tunnelMesh.accentStripe);
+        }
 
         if (!isReflection && !isMirror && b < 3) {
           const segIdx = Math.abs(Math.floor(tunnelScroll / segLen) + b);
@@ -2501,8 +2524,8 @@ window.TRGame = (() => {
       // -> Scales cleanly to 120 / 144 / 240 FPS because 70-85% of frames render ONLY the single main scene pass!
       const wantRefl = settings.planarQuality !== 'off' && settings.wetness > 0.02;
       const wantMirror = (mode === MODE.PLAY || mode === MODE.PAUSE) && Boolean(fbos.mirror);
-      const reflInterval = settings.preset === 'ultra' ? 0.022 : 0.032;
-      const mirInterval = settings.preset === 'maxfps' ? 0.045 : 0.035;
+      const reflInterval = settings.preset === 'ultra' ? 0.028 : 0.040;
+      const mirInterval = settings.preset === 'maxfps' ? 0.056 : 0.044;
       let runRefl = wantRefl && (mode !== MODE.PLAY || lastReflTime < 0 || (time - lastReflTime) >= reflInterval);
       let runMirror = wantMirror && (mode !== MODE.PLAY || lastMirrorTime < 0 || (time - lastMirrorTime) >= mirInterval);
       if (mode === MODE.PLAY && runRefl && runMirror) {
@@ -2522,7 +2545,7 @@ window.TRGame = (() => {
         vReflEye[0] = cam.eye[0]; vReflEye[1] = -cam.eye[1]; vReflEye[2] = cam.eye[2];
         vReflTarget[0] = cam.target[0]; vReflTarget[1] = -cam.target[1]; vReflTarget[2] = cam.target[2];
         vReflUp[0] = -Math.sin(cam.roll); vReflUp[1] = Math.cos(cam.roll); vReflUp[2] = 0;
-        M4.perspective(mProj, cam.fov, cam.aspect, 0.12, 82);
+        M4.perspective(mProj, cam.fov, cam.aspect, 0.12, 126);
         M4.lookAt(mView, vReflEye, vReflTarget, vReflUp);
         M4.mul(mViewProj, mProj, mView);
 
@@ -2544,7 +2567,7 @@ window.TRGame = (() => {
       else gl.clearColor(zone.fog[0], zone.fog[1], zone.fog[2], 1.0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-      M4.perspective(mProj, cam.fov, cam.aspect, 0.06, 114);
+      M4.perspective(mProj, cam.fov, cam.aspect, 0.06, 205);
       M4.lookAt(mView, cam.eye, cam.target, cam.up);
       M4.mul(mViewProj, mProj, mView);
 
