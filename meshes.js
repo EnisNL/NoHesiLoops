@@ -2557,19 +2557,21 @@ window.TRMeshes = (() => {
     B.carbon.addSphere(0, spec.roofH - 0.155, -0.475, 0.105, 0.028, 0.018, 6, 10); // Frameless interior rearview housing
     B.glass.addSphere( 0, spec.roofH - 0.155, -0.460, 0.098, 0.024, 0.008, 6, 10); // Reflective interior mirror glass!
 
-    // 3. Curved Sculpted Luxury Dashboard Cowl (`addSmoothLoft` — zero rectangular slabs!) + Circular Turbine AC Vents!
+    // 3. Curved Sculpted Luxury Dashboard Cowl (recessed cleanly behind z=-0.63 so the live Speed/Gear & Radio screens sit 100% unobstructed in front!)
     B.carbon.addSmoothLoft([
       { z: -0.96, pts: [[-hw * 0.86, 0.72], [hw * 0.86, 0.72], [hw * 0.84, 0.92], [0.22, 0.94], [-0.14, 0.94], [-hw * 0.84, 0.92]] },
-      { z: -0.72, pts: [[-hw * 0.88, 0.70], [hw * 0.88, 0.70], [hw * 0.86, 0.94], [0.16, 0.95], [drvX + 0.22, 1.03], [drvX - 0.22, 1.03], [-hw * 0.86, 0.93]] },
-      { z: -0.56, pts: [[-hw * 0.84, 0.74], [hw * 0.84, 0.74], [hw * 0.82, 0.90], [0.16, 0.90], [drvX + 0.21, 0.99], [drvX - 0.21, 0.99], [-hw * 0.82, 0.89]] }
+      { z: -0.76, pts: [[-hw * 0.88, 0.70], [hw * 0.88, 0.70], [hw * 0.86, 0.92], [0.16, 0.93], [drvX + 0.22, 1.03], [drvX - 0.22, 1.03], [-hw * 0.86, 0.91]] },
+      { z: -0.63, pts: [[-hw * 0.84, 0.74], [hw * 0.84, 0.74], [hw * 0.82, 0.88], [0.16, 0.88], [drvX + 0.20, 0.88], [drvX - 0.20, 0.88], [-hw * 0.82, 0.88]] }
     ], true, true);
-    // Rounded Infotainment / Radio Floating Housing + Brushed Metal Dash Trim Tube + Ambient LED Pipe!
+    // Sleek Driver Gauge Cluster Sun-Visor Hood (arches cleanly OVER the speedometer at y=1.03, never blocking it!)
+    B.carbon.addCylinder([drvX - 0.19, 1.03, -0.66], [drvX + 0.19, 1.03, -0.66], 0.022, 0.022, 10, true);
+    // Rounded Infotainment / Radio Floating Housing (ends at z=-0.635, cleanly behind the radio display!)
     B.carbon.addSmoothLoft([
       { z: -0.685, pts: [[-0.015, 0.885], [0.335, 0.885], [0.335, 1.045], [-0.015, 1.045]] },
-      { z: -0.640, pts: [[-0.008, 0.892], [0.328, 0.892], [0.328, 1.038], [-0.008, 1.038]] }
+      { z: -0.635, pts: [[-0.008, 0.892], [0.328, 0.892], [0.328, 1.038], [-0.008, 1.038]] }
     ], true, true);
-    B.trim.addCylinder([-hw * 0.78, 0.892, -0.562], [hw * 0.78, 0.892, -0.562], 0.013, 0.013, 8, true);
-    B.led.addCylinder( [-hw * 0.77, 0.876, -0.556], [hw * 0.77, 0.876, -0.556], 0.006, 0.006, 6, true);
+    B.trim.addCylinder([-hw * 0.78, 0.875, -0.618], [hw * 0.78, 0.875, -0.618], 0.012, 0.012, 8, true);
+    B.led.addCylinder( [-hw * 0.77, 0.860, -0.612], [hw * 0.77, 0.860, -0.612], 0.006, 0.006, 6, true);
 
     // 4 Circular Mercedes/Audi-Style Chrome Turbine AC Air Vents (cylindrical rings + center spinner hub!)
     const ventPositions = [[-0.72, 0.895, 0.036], [0.06, 0.845, 0.030], [0.24, 0.845, 0.030], [0.68, 0.895, 0.036]];
@@ -2611,9 +2613,9 @@ window.TRMeshes = (() => {
     B.rubber.addCylinder([drvX - 0.03, 0.865, -0.50], [drvX - 0.14, 0.89, -0.49], 0.009, 0.011, 8, true); // Turn stalk
     B.rubber.addCylinder([drvX + 0.03, 0.865, -0.50], [drvX + 0.14, 0.89, -0.49], 0.009, 0.011, 8, true); // Wiper stalk
 
-    // 5. DUAL-ZONE LIVE RETINA DISPLAYS (Left half UV = Driver Speed/Gear Cluster; Right half UV = Center Radio/Nav!)
+    // 5. DUAL-ZONE LIVE RETINA DISPLAYS (100% unobstructed in front of dashboard cowl on all 5 cars!)
     const dW = 0.34, dH = 0.145;
-    const dY = 0.950, dZ = -0.655;
+    const dY = 0.952, dZ = -0.595;
     const hwD = dW * 0.5, hhD = dH * 0.5;
     {
       const p0 = [drvX - hwD, dY - hhD, dZ], p1 = [drvX + hwD, dY - hhD, dZ];
@@ -2626,7 +2628,7 @@ window.TRMeshes = (() => {
     }
     {
       const rx0 = 0.005, rx1 = 0.315, ry0 = 0.900, ry1 = 1.032;
-      const rz0 = -0.642, rz1 = -0.630;
+      const rz0 = -0.620, rz1 = -0.608;
       const i0 = B.screen.pushVert(rx0, ry0, rz0, -0.04, 0, 1, 0.50, 1.0);
       const i1 = B.screen.pushVert(rx1, ry0, rz1, -0.04, 0, 1, 1.00, 1.0);
       const i2 = B.screen.pushVert(rx1, ry1, rz1, -0.04, 0, 1, 1.00, 0.0);
