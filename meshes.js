@@ -2522,6 +2522,7 @@ window.TRMeshes = (() => {
   // ---------------- 1st-Person Luxury Sports Saloon Cockpit (Curved Lofts, Turbine Vents, Glass Mirrors & Rubber Trim!) ----------------
   function buildCarCockpit(gl, spec) {
     const B = makeBucket();
+    B.mirrorScreen = new Builder();
     const hw = spec.halfW;
     const dl = spec.deckLen;
     const drvX = -0.34; // Left-hand-drive Autobahn cockpit
@@ -2534,10 +2535,18 @@ window.TRMeshes = (() => {
     ], true, true);
     for (const s of [-1, 1]) {
       B.paint.addCylinder([s * 0.24, 0.86, -1.85], [s * 0.30, 0.94, -0.98], 0.032, 0.042, 10, true);
-      // Aerodynamic Teardrop Exterior Mirrors with Reflective Glass Faces visible from cockpit!
-      B.paint.addCylinder([s * (hw - 0.02), 0.97, -0.60], [s * (hw + 0.09), 1.02, -0.58], 0.016, 0.020, 8);
-      B.paint.addSphere(s * (hw + 0.12), 1.025, -0.58, 0.092, 0.050, 0.064, 7, 12);
-      B.glass.addSphere(s * (hw + 0.12), 1.025, -0.525, 0.075, 0.036, 0.012, 6, 10); // Reflective side-mirror glass!
+      // Aerodynamic Teardrop Exterior Side Mirrors (angled toward driver, with LIVE 3D rear-camera mirror glass!)
+      B.paint.addCylinder([s * (hw - 0.02), 0.97, -0.60], [s * (hw + 0.07), 1.02, -0.58], 0.016, 0.020, 8);
+      B.paint.addSphere(s * (hw + 0.10), 1.025, -0.58, 0.095, 0.052, 0.064, 7, 12);
+      {
+        const mx = s * (hw + 0.10), my = 1.025, mz = -0.522;
+        const mw = 0.072, mh = 0.036;
+        const i0 = B.mirrorScreen.pushVert(mx - mw, my - mh, mz, 0, 0, 1, 1.0, 1.0);
+        const i1 = B.mirrorScreen.pushVert(mx + mw, my - mh, mz, 0, 0, 1, 0.0, 1.0);
+        const i2 = B.mirrorScreen.pushVert(mx + mw, my + mh, mz, 0, 0, 1, 0.0, 0.0);
+        const i3 = B.mirrorScreen.pushVert(mx - mw, my + mh, mz, 0, 0, 1, 1.0, 0.0);
+        B.mirrorScreen.addTri(i0, i1, i2); B.mirrorScreen.addTri(i0, i2, i3);
+      }
       // Sculpted Curved Door Bolsters, Rubber Window Seals & Ambient LED Strip
       B.carbon.addCylinder([s * (hw * 0.90), 0.82, -0.76], [s * (hw * 0.90), 0.80, 0.06], 0.075, 0.075, 10, true);
       B.rubber.addCylinder([s * (hw * 0.86), 0.90, -0.74], [s * (hw * 0.86), 0.89, 0.04], 0.016, 0.016, 8, true); // Door rubber weatherstrip
@@ -2546,16 +2555,28 @@ window.TRMeshes = (() => {
     B.rubber.addCylinder([-0.52, 0.955, -0.98], [-0.02, 0.965, -0.95], 0.010, 0.010, 6); // Rubber wiper L
     B.rubber.addCylinder([ 0.04, 0.955, -0.98], [ 0.54, 0.965, -0.95], 0.010, 0.010, 6); // Rubber wiper R
 
-    // 2. Sculpted A-Pillars, Curved Headliner Header, Overhead Dome Console & Reflective Interior Rearview Mirror!
+    // 2. Sculpted A-Pillars, Curved Headliner Header, Overhead Dome Console & LIVE 3D Interior Rearview Mirror!
+    const mirTopY = Math.min(1.245, spec.roofH - 0.08);
     for (const s of [-1, 1]) {
       B.carbon.addCylinder([s * (hw * 0.84), 0.94, -0.88], [s * (hw * 0.68), spec.roofH - 0.04, -0.26], 0.036, 0.032, 10);
-      B.rubber.addCylinder([s * (hw * 0.81), 0.94, -0.87], [s * (hw * 0.65), spec.roofH - 0.04, -0.25], 0.014, 0.014, 6); // Windshield rubber gasket
+      B.rubber.addCylinder([s * (hw * 0.81), 0.94, -0.87], [s * (hw * 0.65), spec.roofH - 0.04, -0.25], 0.014, 0.014, 6);
     }
     B.carbon.addCylinder([-hw * 0.68, spec.roofH - 0.03, -0.26], [hw * 0.68, spec.roofH - 0.03, -0.26], 0.046, 0.046, 10, true);
-    B.carbon.addSphere(0, spec.roofH - 0.075, -0.40, 0.095, 0.028, 0.045, 6, 10); // Rounded dome light console
-    B.carbon.addCylinder([0, spec.roofH - 0.07, -0.42], [0, spec.roofH - 0.145, -0.46], 0.010, 0.010, 6); // Interior mirror stalk
-    B.carbon.addSphere(0, spec.roofH - 0.155, -0.475, 0.105, 0.028, 0.018, 6, 10); // Frameless interior rearview housing
-    B.glass.addSphere( 0, spec.roofH - 0.155, -0.460, 0.098, 0.024, 0.008, 6, 10); // Reflective interior mirror glass!
+    B.carbon.addSphere(0, spec.roofH - 0.065, -0.40, 0.095, 0.026, 0.045, 6, 10);
+    B.carbon.addCylinder([0, spec.roofH - 0.06, -0.42], [-0.02, mirTopY + 0.02, -0.48], 0.010, 0.010, 6);
+    // Sleek Frameless Interior Rearview Mirror Housing + Live 3D Mirror Screen (positioned clearly in top-center windshield!)
+    B.carbon.addSmoothLoft([
+      { z: -0.505, pts: [[-0.145, mirTopY - 0.038], [0.105, mirTopY - 0.038], [0.105, mirTopY + 0.038], [-0.145, mirTopY + 0.038]] },
+      { z: -0.482, pts: [[-0.140, mirTopY - 0.036], [0.100, mirTopY - 0.036], [0.100, mirTopY + 0.036], [-0.140, mirTopY + 0.036]] }
+    ], true, true);
+    {
+      const mx0 = -0.134, mx1 = 0.094, my0 = mirTopY - 0.031, my1 = mirTopY + 0.031, mz = -0.478;
+      const i0 = B.mirrorScreen.pushVert(mx0, my0, mz, 0, 0, 1, 1.0, 1.0);
+      const i1 = B.mirrorScreen.pushVert(mx1, my0, mz, 0, 0, 1, 0.0, 1.0);
+      const i2 = B.mirrorScreen.pushVert(mx1, my1, mz, 0, 0, 1, 0.0, 0.0);
+      const i3 = B.mirrorScreen.pushVert(mx0, my1, mz, 0, 0, 1, 1.0, 0.0);
+      B.mirrorScreen.addTri(i0, i1, i2); B.mirrorScreen.addTri(i0, i2, i3);
+    }
 
     // 3. Curved Sculpted Luxury Dashboard Cowl (recessed cleanly behind z=-0.63 so the live Speed/Gear & Radio screens sit 100% unobstructed in front!)
     B.carbon.addSmoothLoft([
@@ -2613,26 +2634,26 @@ window.TRMeshes = (() => {
     B.rubber.addCylinder([drvX - 0.03, 0.865, -0.50], [drvX - 0.14, 0.89, -0.49], 0.009, 0.011, 8, true); // Turn stalk
     B.rubber.addCylinder([drvX + 0.03, 0.865, -0.50], [drvX + 0.14, 0.89, -0.49], 0.009, 0.011, 8, true); // Wiper stalk
 
-    // 5. DUAL-ZONE LIVE RETINA DISPLAYS (100% unobstructed in front of dashboard cowl on all 5 cars!)
+    // 5. DUAL-ZONE LIVE RETINA DISPLAYS (Right-side-up v: 0=bottom, 1=top to match SCREEN_FRAG 1.0-vUv.y!)
     const dW = 0.34, dH = 0.145;
     const dY = 0.952, dZ = -0.595;
     const hwD = dW * 0.5, hhD = dH * 0.5;
     {
       const p0 = [drvX - hwD, dY - hhD, dZ], p1 = [drvX + hwD, dY - hhD, dZ];
       const p2 = [drvX + hwD, dY + hhD, dZ], p3 = [drvX - hwD, dY + hhD, dZ];
-      const i0 = B.screen.pushVert(p0[0], p0[1], p0[2], 0, 0, 1, 0.00, 1.0);
-      const i1 = B.screen.pushVert(p1[0], p1[1], p1[2], 0, 0, 1, 0.50, 1.0);
-      const i2 = B.screen.pushVert(p2[0], p2[1], p2[2], 0, 0, 1, 0.50, 0.0);
-      const i3 = B.screen.pushVert(p3[0], p3[1], p3[2], 0, 0, 1, 0.00, 0.0);
+      const i0 = B.screen.pushVert(p0[0], p0[1], p0[2], 0, 0, 1, 0.00, 0.0);
+      const i1 = B.screen.pushVert(p1[0], p1[1], p1[2], 0, 0, 1, 0.50, 0.0);
+      const i2 = B.screen.pushVert(p2[0], p2[1], p2[2], 0, 0, 1, 0.50, 1.0);
+      const i3 = B.screen.pushVert(p3[0], p3[1], p3[2], 0, 0, 1, 0.00, 1.0);
       B.screen.addTri(i0, i1, i2); B.screen.addTri(i0, i2, i3);
     }
     {
       const rx0 = 0.005, rx1 = 0.315, ry0 = 0.900, ry1 = 1.032;
       const rz0 = -0.620, rz1 = -0.608;
-      const i0 = B.screen.pushVert(rx0, ry0, rz0, -0.04, 0, 1, 0.50, 1.0);
-      const i1 = B.screen.pushVert(rx1, ry0, rz1, -0.04, 0, 1, 1.00, 1.0);
-      const i2 = B.screen.pushVert(rx1, ry1, rz1, -0.04, 0, 1, 1.00, 0.0);
-      const i3 = B.screen.pushVert(rx0, ry1, rz0, -0.04, 0, 1, 0.50, 0.0);
+      const i0 = B.screen.pushVert(rx0, ry0, rz0, -0.04, 0, 1, 0.50, 0.0);
+      const i1 = B.screen.pushVert(rx1, ry0, rz1, -0.04, 0, 1, 1.00, 0.0);
+      const i2 = B.screen.pushVert(rx1, ry1, rz1, -0.04, 0, 1, 1.00, 1.0);
+      const i3 = B.screen.pushVert(rx0, ry1, rz0, -0.04, 0, 1, 0.50, 1.0);
       B.screen.addTri(i0, i1, i2); B.screen.addTri(i0, i2, i3);
     }
 
