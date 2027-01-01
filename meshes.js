@@ -138,20 +138,20 @@ window.TRMeshes = (() => {
     },
     {
       id: 'ingolstadt-rs5',
-      name: 'Apex Concept GT',
-      brand: 'Apex Design',
-      price: '$295,000',
-      power: '720 HP · Twin-Turbo V8',
-      voltage: '8-SPD DCT',
-      tagline: 'Low-slung flagship supercar — 0–100 in 2.9s, 330 km/h top speed, active aero downforce and track-flat cornering.',
-      topKmh: 330,
-      accelFactor: 1.48,
+      name: '2001 Ferrari 550 Barchetta',
+      brand: 'Ferrari',
+      price: '$385,000',
+      power: '485 HP · 5.5L V12',
+      voltage: '6-SPD MANUAL',
+      tagline: 'Pininfarina open-top 5.5L V12 grand tourer — 0–100 in 4.2s, 320 km/h top speed, howling naturally aspirated V12.',
+      topKmh: 320,
+      accelFactor: 1.42,
       handling: 1.20,
-      stats: { speed: 100, accel: 98, handling: 98, stability: 99 },
+      stats: { speed: 98, accel: 95, handling: 98, stability: 97 },
       defaultPaint: 'crimson',
-      defaultTrim: '#f97316',
+      defaultTrim: '#eab308',
       defaultLed: '#ff2638',
-      halfW: 0.96, roofH: 1.32, deckLen: 2.40, spoiler: 'carbon', exhaust: 'oval'
+      halfW: 0.98, roofH: 1.24, deckLen: 2.28, spoiler: 'carbon', exhaust: 'quad'
     },
     {
       id: 'modena-giulia',
@@ -2391,7 +2391,7 @@ window.TRMeshes = (() => {
     return u8.subarray(0, p);
   }
 
-  function buildFromPackedCar(gl, packed, isNpc = false) {
+  function buildFromPackedCar(gl, packed, isNpc = false, carId = '') {
     const B = makeBucket();
     const w = packed.w; // [frontZ, rearZ, wheelY, wheelX]
     const buckets = packed.b;
@@ -2510,29 +2510,32 @@ window.TRMeshes = (() => {
         }
       }
 
-      // 1. Curved Sculpted Dashboard Cowl + Center Tunnel (smooth lofts, zero cubes!)
-      B.carbon.addSmoothLoft([
-        { z: zCtr - len * 0.22, pts: [[-cabW * 0.48, cabFloorY + 0.04], [cabW * 0.48, cabFloorY + 0.04], [cabW * 0.45, dashY + 0.06], [0, dashY + 0.08], [-cabW * 0.45, dashY + 0.06]] },
-        { z: zCtr - len * 0.11, pts: [[-cabW * 0.48, cabFloorY + 0.06], [cabW * 0.48, cabFloorY + 0.06], [cabW * 0.46, dashY + 0.08], [-cabW * 0.18, dashY + 0.12], [-cabW * 0.46, dashY + 0.08]] }
-      ], true, true);
-      B.carbon.addCylinder([0, cabFloorY + 0.14, zCtr - len * 0.12], [0, cabFloorY + 0.12, zCtr + len * 0.16], 0.11, 0.10, 10, true);
-      // Curved Steering Wheel Rim + Hub + Column
-      B.rubber.addCylinder([-cabW * 0.28, dashY + 0.06, zCtr - len * 0.08], [-cabW * 0.28, dashY + 0.08, zCtr - len * 0.11], 0.12, 0.12, 16, true);
-      B.carbon.addSphere(-cabW * 0.28, dashY + 0.07, zCtr - len * 0.09, 0.042, 0.042, 0.025, 6, 10);
+      // Skip synthetic cabin seats on open-top Ferrari 550 Barchetta (it already has its own full modeled 3D interior!)
+      if (carId !== 'ingolstadt-rs5') {
+        // 1. Curved Sculpted Dashboard Cowl + Center Tunnel (smooth lofts, zero cubes!)
+        B.carbon.addSmoothLoft([
+          { z: zCtr - len * 0.22, pts: [[-cabW * 0.48, cabFloorY + 0.04], [cabW * 0.48, cabFloorY + 0.04], [cabW * 0.45, dashY + 0.06], [0, dashY + 0.08], [-cabW * 0.45, dashY + 0.06]] },
+          { z: zCtr - len * 0.11, pts: [[-cabW * 0.48, cabFloorY + 0.06], [cabW * 0.48, cabFloorY + 0.06], [cabW * 0.46, dashY + 0.08], [-cabW * 0.18, dashY + 0.12], [-cabW * 0.46, dashY + 0.08]] }
+        ], true, true);
+        B.carbon.addCylinder([0, cabFloorY + 0.14, zCtr - len * 0.12], [0, cabFloorY + 0.12, zCtr + len * 0.16], 0.11, 0.10, 10, true);
+        // Curved Steering Wheel Rim + Hub + Column
+        B.rubber.addCylinder([-cabW * 0.28, dashY + 0.06, zCtr - len * 0.08], [-cabW * 0.28, dashY + 0.08, zCtr - len * 0.11], 0.12, 0.12, 16, true);
+        B.carbon.addSphere(-cabW * 0.28, dashY + 0.07, zCtr - len * 0.09, 0.042, 0.042, 0.025, 6, 10);
 
-      // 2. Twin Sculpted Racing Bucket Seats (rounded cushions, contoured backrests, side bolsters & ergonomic headrests!)
-      for (const s of [-1, 1]) {
-        const sx = s * (cabW * 0.27);
-        B.rubber.addSphere(sx, cabFloorY + 0.14, zCtr + 0.02, 0.16, 0.070, 0.20, 7, 12); // Sculpted seat cushion
-        B.rubber.addCylinder([sx, cabFloorY + 0.16, zCtr + 0.15], [sx, cabFloorY + 0.15 + seatBackH, zCtr + 0.19], 0.15, 0.12, 12, true); // Contoured seat backrest
-        B.carbon.addCylinder([sx - 0.12, cabFloorY + 0.18, zCtr + 0.13], [sx - 0.10, cabFloorY + 0.14 + seatBackH * 0.85, zCtr + 0.16], 0.044, 0.038, 8, true); // Side bolster L
-        B.carbon.addCylinder([sx + 0.12, cabFloorY + 0.18, zCtr + 0.13], [sx + 0.10, cabFloorY + 0.14 + seatBackH * 0.85, zCtr + 0.16], 0.044, 0.038, 8, true); // Side bolster R
-        B.carbon.addSphere(sx, headY, zCtr + 0.20, 0.082, 0.086, 0.058, 7, 10); // Rounded racing headrest
+        // 2. Twin Sculpted Racing Bucket Seats (rounded cushions, contoured backrests, side bolsters & ergonomic headrests!)
+        for (const s of [-1, 1]) {
+          const sx = s * (cabW * 0.27);
+          B.rubber.addSphere(sx, cabFloorY + 0.14, zCtr + 0.02, 0.16, 0.070, 0.20, 7, 12);
+          B.rubber.addCylinder([sx, cabFloorY + 0.16, zCtr + 0.15], [sx, cabFloorY + 0.15 + seatBackH, zCtr + 0.19], 0.15, 0.12, 12, true);
+          B.carbon.addCylinder([sx - 0.12, cabFloorY + 0.18, zCtr + 0.13], [sx - 0.10, cabFloorY + 0.14 + seatBackH * 0.85, zCtr + 0.16], 0.044, 0.038, 8, true);
+          B.carbon.addCylinder([sx + 0.12, cabFloorY + 0.18, zCtr + 0.13], [sx + 0.10, cabFloorY + 0.14 + seatBackH * 0.85, zCtr + 0.16], 0.044, 0.038, 8, true);
+          B.carbon.addSphere(sx, headY, zCtr + 0.20, 0.082, 0.086, 0.058, 7, 10);
+        }
+        // 3. Sculpted Curved Rear Bench + Bolstered Headrests
+        B.rubber.addCylinder([-cabW * 0.38, cabFloorY + 0.16 + seatBackH * 0.45, zCtr + len * 0.16], [cabW * 0.38, cabFloorY + 0.16 + seatBackH * 0.45, zCtr + len * 0.16], seatBackH * 0.40, seatBackH * 0.40, 12, true);
+        B.carbon.addSphere(-cabW * 0.26, cabFloorY + 0.16 + seatBackH * 0.82, zCtr + len * 0.16, 0.076, 0.072, 0.052, 6, 10);
+        B.carbon.addSphere( cabW * 0.26, cabFloorY + 0.16 + seatBackH * 0.82, zCtr + len * 0.16, 0.076, 0.072, 0.052, 6, 10);
       }
-      // 3. Sculpted Curved Rear Bench + Bolstered Headrests
-      B.rubber.addCylinder([-cabW * 0.38, cabFloorY + 0.16 + seatBackH * 0.45, zCtr + len * 0.16], [cabW * 0.38, cabFloorY + 0.16 + seatBackH * 0.45, zCtr + len * 0.16], seatBackH * 0.40, seatBackH * 0.40, 12, true);
-      B.carbon.addSphere(-cabW * 0.26, cabFloorY + 0.16 + seatBackH * 0.82, zCtr + len * 0.16, 0.076, 0.072, 0.052, 6, 10);
-      B.carbon.addSphere( cabW * 0.26, cabFloorY + 0.16 + seatBackH * 0.82, zCtr + len * 0.16, 0.076, 0.072, 0.052, 6, 10);
     }
 
     if (isNpc) {
@@ -2546,7 +2549,7 @@ window.TRMeshes = (() => {
 
   function buildPlayerCar(gl, spec) {
     if (window.TRCarModels && window.TRCarModels[spec.id]) {
-      return buildFromPackedCar(gl, window.TRCarModels[spec.id]);
+      return buildFromPackedCar(gl, window.TRCarModels[spec.id], false, spec.id);
     }
     const B = makeBucket();
     const hw = spec.halfW;
