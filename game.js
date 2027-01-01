@@ -1586,7 +1586,12 @@ window.TRGame = (() => {
     const C_SC_AMBER = new Float32Array([1.0, 0.65, 0.08]);
     const C_GLOVE = new Float32Array([0.068, 0.072, 0.084]);
     const C_ARMOR = new Float32Array([0.10, 0.11, 0.13]);
-    const C_INTERIOR_LINING = new Float32Array([0.024, 0.026, 0.032]);
+    const C_INTERIOR_LINING = new Float32Array([0.016, 0.018, 0.022]);
+    // High-contrast multi-material automotive finishes so Grey/Titanium cars never look mono-grey!
+    const C_CAR_CARBON = new Float32Array([0.016, 0.018, 0.022]); // Deep Gloss Piano-Black / Forged Carbon (grilles, fender flares, diffusers)
+    const C_CAR_RUBBER = new Float32Array([0.020, 0.022, 0.025]); // True Matte Jet-Black Tire Rubber & Weatherstrips
+    const C_CAR_CHROME = new Float32Array([0.96, 0.97, 1.00]);    // Mirror-Polished Bright Chrome & Diamond-Cut Alloys
+    const C_CAR_GLASS  = new Float32Array([0.012, 0.018, 0.028]); // Deep Smoked Sapphire-Black Limo Glass
 
     const matState = { metal: -1, rough: -1, cc: -1, ccRough: -1, emInt: -1, flake: -1, pattern: -1 };
     function resetMatCache() {
@@ -1652,11 +1657,11 @@ window.TRGame = (() => {
         gl.uniform4fv(u.uWheelExtra, m.wheelMeta.extra);
       }
       if (m.wheelRubber) {
-        setMat(u, isScooter ? C_SC_RUBBER : C_RUBBER, 0.02, 0.86, 0.0, 0.08, C_ONE, C_ZERO, 0.0, 0.0, 5.0);
+        setMat(u, isScooter ? C_SC_RUBBER : C_CAR_RUBBER, 0.0, 0.92, 0.0, 0.08, C_ONE, C_ZERO, 0.0, 0.0, 5.0);
         drawMesh(m.wheelRubber);
       }
       if (m.wheelRim) {
-        setMat(u, isScooter ? C_SC_CHROME : C_CHROME, 0.96, 0.13, 0.25, 0.08, C_ONE, C_ZERO, 0.0, 0.0, 7.0);
+        setMat(u, isScooter ? C_SC_CHROME : C_CAR_CHROME, 0.96, 0.11, 0.35, 0.06, C_ONE, C_ZERO, 0.0, 0.0, 7.0);
         drawMesh(m.wheelRim);
       }
       if (u.uWheelSpin) {
@@ -1735,19 +1740,19 @@ window.TRGame = (() => {
 
       setMat(u, paint.base, Math.min(0.98, paint.metal + custom.metallicBoost), paint.rough, custom.clearcoat, 0.042, paint.tint, C_ZERO, 0.0, paint.flake * custom.flake, 8.0);
       drawMesh(cm.paint);
-      if (cm.trim)      { setMat(u, trim.rgb, 0.92, 0.20, 0.72, 0.08, C_ONE, C_ZERO, 0.0, 0.0, 6.0); drawMesh(cm.trim); }
-      if (cm.carbon)    { setMat(u, C_SC_CARBON, 0.48, 0.30, 0.62, 0.12, C_ONE, C_ZERO, 0.0, 0.0, 2.0); drawMesh(cm.carbon); }
-      if (cm.rubber)    { setMat(u, C_RUBBER, 0.02, 0.88, 0.0, 0.08, C_ONE, C_ZERO, 0.0, 0.0, 5.0); drawMesh(cm.rubber); }
-      if (cm.chrome)    { setMat(u, C_SC_CHROME, 0.98, 0.10, 0.45, 0.08, C_ONE, C_ZERO, 0.0, 0.0, 7.0); drawMesh(cm.chrome); }
+      if (cm.trim)      { setMat(u, trim.rgb, 0.78, 0.18, 0.88, 0.05, C_ONE, C_ZERO, 0.0, 0.0, 6.0); drawMesh(cm.trim); }
+      if (cm.carbon)    { setMat(u, C_CAR_CARBON, 0.14, 0.20, 0.92, 0.05, C_ONE, C_ZERO, 0.0, 0.0, 2.0); drawMesh(cm.carbon); }
+      if (cm.rubber)    { setMat(u, C_CAR_RUBBER, 0.0, 0.92, 0.0, 0.08, C_ONE, C_ZERO, 0.0, 0.0, 5.0); drawMesh(cm.rubber); }
+      if (cm.chrome)    { setMat(u, C_CAR_CHROME, 0.99, 0.06, 0.60, 0.04, C_ONE, C_ZERO, 0.0, 0.0, 7.0); drawMesh(cm.chrome); }
       drawSpinningWheels(u, cm, wheelRot, steerAngle, false, speedMs);
       if (cm.led)       { setMat(u, led.rgb, 0.0, 0.25, 0.0, 0.08, C_ONE, led.rgb, 1.05, 0.0, 0.0); drawMesh(cm.led); }
       if (cm.headlight) { setMat(u, C_SC_HL, 0.1, 0.5, 0.0, 0.08, C_ONE, C_SC_HL_EM, 11.0, 0.0, 0.0); drawMesh(cm.headlight); }
       if (cm.taillight) { setMat(u, C_TAIL, 0.1, 0.5, 0.0, 0.08, C_ONE, C_TAIL_EM, isBraking ? 16.0 : 10.5, 0.0, 0.0); drawMesh(cm.taillight); }
       if (cm.amber)     { setMat(u, C_AMBER, 0.1, 0.5, 0.0, 0.08, C_ONE, C_AMBER_EM, 1.8, 0.0, 0.0); drawMesh(cm.amber); }
       if (cm.whitePlate){ setMat(u, C_PLATE, 0.05, 0.35, 0.0, 0.08, C_ONE, C_PLATE_EM, 0.55, 0.0, 0.0); drawMesh(cm.whitePlate); }
-      // Deep 100% opaque limo-tinted reflective glass (zero see-through!)
+      // Deep 100% opaque smoked sapphire-black limo-tinted reflective glass (zero see-through!)
       if (cm.glass) {
-        setMat(u, C_GLASS, 0.05, 0.04, 1.0, 0.03, C_ONE, C_ZERO, 0.0, 0.0, 10.0);
+        setMat(u, C_CAR_GLASS, 0.05, 0.03, 1.0, 0.02, C_ONE, C_ZERO, 0.0, 0.0, 10.0);
         drawMesh(cm.glass);
       }
     }
@@ -2218,22 +2223,22 @@ window.TRGame = (() => {
           }
 
           if ((!fastPass && absZ < 36) || (fastPass && absZ < 22)) {
-            setMat(u, C_CARBON, 0.35, 0.44, 0.0, 0.08, C_ONE, C_ZERO, 0.0, 0.0, 2.0);
+            setMat(u, C_CAR_CARBON, 0.14, 0.22, 0.85, 0.06, C_ONE, C_ZERO, 0.0, 0.0, 2.0);
             drawMesh(m.carbon);
             if (m.rubber) {
-              setMat(u, C_RUBBER, 0.02, 0.88, 0.0, 0.08, C_ONE, C_ZERO, 0.0, 0.0, 5.0);
+              setMat(u, C_CAR_RUBBER, 0.0, 0.92, 0.0, 0.08, C_ONE, C_ZERO, 0.0, 0.0, 5.0);
               drawMesh(m.rubber);
             }
           }
 
-          // Deep 100% opaque limo-tinted reflective window glass!
+          // Deep 100% opaque smoked sapphire-black limo-tinted reflective window glass!
           if (m.glass && absZ < 52) {
-            setMat(u, C_GLASS, 0.05, 0.04, 1.0, 0.03, C_ONE, C_ZERO, 0.0, 0.0, 10.0);
+            setMat(u, C_CAR_GLASS, 0.05, 0.03, 1.0, 0.02, C_ONE, C_ZERO, 0.0, 0.0, 10.0);
             drawMesh(m.glass);
           }
 
           if ((!fastPass && absZ < 28) || (fastPass && absZ < 16)) {
-            setMat(u, C_CHROME, 0.96, 0.13, 0.0, 0.08, C_ONE, C_ZERO, 0.0, 0.0, 7.0);
+            setMat(u, C_CAR_CHROME, 0.98, 0.07, 0.55, 0.04, C_ONE, C_ZERO, 0.0, 0.0, 7.0);
             drawMesh(m.chrome);
           }
 
