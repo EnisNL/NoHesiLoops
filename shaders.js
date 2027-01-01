@@ -859,9 +859,9 @@ window.TRShaders = (() => {
 
     float fRoad = clamp(1.0 - NdotV, 0.0, 1.0);
     float fRoad2 = fRoad * fRoad;
-    float fresnel = 0.05 + 0.95 * (fRoad2 * fRoad2);
-    float reflStrength = clamp(fresnel * wet * (0.55 + 0.65 * puddle) * uUsePlanar, 0.0, 0.88);
-    vec3 color = mix(asphalt * uFogColor * 0.6 * shadowVis + directLight, reflColor * 1.08 + directLight * 0.48, reflStrength);
+    float fresnel = 0.06 + 0.94 * (fRoad2 * fRoad2);
+    float reflStrength = clamp(fresnel * wet * (0.62 + 0.68 * puddle) * uUsePlanar, 0.0, 0.91);
+    vec3 color = mix(asphalt * uFogColor * 0.56 * shadowVis + directLight, reflColor * 1.16 + directLight * 0.50, reflStrength);
 
     float fdR = vDist * uFogDensity;
     float fogFactor = 1.0 - exp(-fdR * fdR * 0.95);
@@ -1053,12 +1053,18 @@ window.TRShaders = (() => {
     vec3 bloomCol = texture(uBloom, vUv).rgb;
     vec3 hdr = sceneCol + bloomCol * uBloomStrength;
 
-    vec3 mapped = acesFilm(hdr * uExposure);
+    // Cinematic ACES Filmic Tone Mapping + Forza-style micro-contrast & shadow richness
+    vec3 mapped = acesFilm(hdr * (uExposure * 1.04));
     mapped = pow(mapped, vec3(1.0 / 2.2));
+    // Crisp S-curve micro-contrast + subtle cool shadow / warm highlight split-tone
+    float lumaM = dot(mapped, vec3(0.2126, 0.7152, 0.0722));
+    vec3 graded = mix(vec3(lumaM), mapped, 1.10);
+    graded = graded * graded * (3.0 - 2.0 * graded);
+    mapped = mix(mapped, graded, 0.24);
 
     vec2 center = vUv - 0.5;
     float vig = smoothstep(0.98, 0.24, dot(center, center) * 1.15);
-    mapped *= mix(0.70, 1.0, vig);
+    mapped *= mix(0.72, 1.0, vig);
 
     mapped = mix(mapped, uFlashColor, clamp(uFlashAmt, 0.0, 0.65));
     fragColor = vec4(mapped, 1.0);
