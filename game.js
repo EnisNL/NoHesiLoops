@@ -805,17 +805,17 @@ window.TRGame = (() => {
     }
 
     function trySpawnTraffic() {
-      // Traffic escalates every 500m — Scooter Mode is packed bumper-to-bumper rush hour for intense lane-splitting!
+      // Traffic escalates every 500m while leaving realistic open pockets so NPCs can actively overtake & change lanes!
       const tier = trafficTier;
       const isCar = isCarMode();
-      const maxAhead = isCar ? Math.min(28, 16 + tier * 3) : Math.min(44, 28 + tier * 4);
+      const maxAhead = isCar ? Math.min(20, 12 + tier * 2) : Math.min(30, 19 + tier * 3);
       let aheadCount = 0;
       for (const v of vehicles) { if (v.z < 12) aheadCount++; }
       if (aheadCount >= maxAhead) return;
 
       const zSpawn = -176;
-      const blockedPad = isCar ? Math.max(9.2, 16.2 - tier * 1.1) : Math.max(4.6, 8.8 - tier * 0.75);
-      const clearPad = isCar ? Math.max(3.4, 5.8 - tier * 0.35) : Math.max(1.8, 3.2 - tier * 0.25);
+      const blockedPad = isCar ? Math.max(12.5, 19.5 - tier * 1.1) : Math.max(7.2, 11.5 - tier * 0.7);
+      const clearPad = isCar ? Math.max(4.4, 7.0 - tier * 0.35) : Math.max(2.6, 4.2 - tier * 0.25);
       const blocked = new Set();
       for (const v of vehicles) {
         if (v.z - v.lenF < zSpawn + blockedPad) { blocked.add(v.lane); blocked.add(v.targetLane); }
@@ -824,18 +824,18 @@ window.TRGame = (() => {
       if (open.length === 0) return;
       if (isCar && open.length === 1 && tier < 3) return;
 
-      // Scale wave size with every 500m tier while keeping staggered Z gaps so you can always razor-split!
+      // Balanced wave sizes so traffic feels busy yet dynamic with room for lane changes!
       const r = Math.random();
       let desired = 1;
       if (isCar) {
-        if (tier === 0) desired = r < 0.60 ? 2 : 1;
-        else if (tier === 1) desired = r < 0.36 ? 3 : 2;
-        else if (tier === 2) desired = r < 0.58 ? 3 : 2;
-        else desired = r < 0.78 ? 3 : 2;
+        if (tier === 0) desired = r < 0.45 ? 2 : 1;
+        else if (tier === 1) desired = r < 0.72 ? 2 : 1;
+        else if (tier === 2) desired = r < 0.30 ? 3 : 2;
+        else desired = r < 0.48 ? 3 : 2;
       } else {
-        if (tier === 0) desired = r < 0.55 ? 3 : 2;
-        else if (tier === 1) desired = r < 0.28 ? 4 : 3;
-        else desired = r < 0.45 ? 4 : 3;
+        if (tier === 0) desired = r < 0.65 ? 2 : 3;
+        else if (tier === 1) desired = r < 0.45 ? 3 : 2;
+        else desired = r < 0.62 ? 3 : 2;
       }
 
       const maxPerWave = isCar ? Math.max(1, open.length - 1) : open.length;
@@ -1187,21 +1187,21 @@ window.TRGame = (() => {
 
         // REAL-LIFE HIGHWAY OVERTAKING AI: faster sports/passenger cars actively signal & pass slower cars/trucks!
         const minAllowedLane = v.isTruck ? 2 : 0; // Trucks strictly stay in right lanes 2 & 3!
-        if (blocker && blocker.speed < wantCruise - 0.8 && minGap < 26.0) {
+        if (blocker && blocker.speed < wantCruise - 0.5 && minGap < 34.0) {
           // Try to overtake before getting stuck right behind the slower vehicle!
-          if (v.signal === 0 && v.z < -10 && v.z > -98) {
+          if (v.signal === 0 && v.z < -12 && v.z > -162) {
             // Prefer passing on the LEFT first (classic highway rule), fallback to right if left is blocked
             const tryDirs = v.lane > minAllowedLane ? [-1, 1] : [1];
             for (const dir of tryDirs) {
               const cand = v.lane + dir;
               if (cand < minAllowedLane || cand > 3) continue;
               // Never cut abruptly across the player's nose when right beside the player
-              if (Math.abs(v.z) < 12 && Math.abs(laneX(cand) - player.x) < 1.9) continue;
-              if (isLaneClear(cand, v.z + v.lenR + 6.5, v.z - v.lenF - 12.0, 4.0)) {
+              if (Math.abs(v.z) < 13 && Math.abs(laneX(cand) - player.x) < 2.0) continue;
+              if (isLaneClear(cand, v.z + v.lenR + 4.0, v.z - v.lenF - 7.5, 2.6)) {
                 v.signal = dir;
                 v.targetLane = cand;
-                v.signalTimer = (v.type === 'supercar' || v.type === 'muscle') ? 1.40 : 1.65;
-                v.overtakeBoost = (v.type === 'supercar') ? 3.2 : ((v.type === 'muscle') ? 2.4 : 1.6);
+                v.signalTimer = (v.type === 'supercar' || v.type === 'muscle') ? 1.05 : 1.25;
+                v.overtakeBoost = (v.type === 'supercar') ? 3.5 : ((v.type === 'muscle') ? 2.6 : 1.8);
                 break;
               }
             }
@@ -1216,17 +1216,24 @@ window.TRGame = (() => {
               if (v.speed - tSpd > 0.6 || minGap < 7.5) v.braking = true;
             }
           }
-        } else if (!v.isTruck && v.signal === 0 && v.z < -26 && v.z > -90) {
-          // Occasional natural lane drift (fast cars drift toward left fast lanes, slower vans/SUVs drift right!)
-          const laneChangeRate = Math.min(0.20, 0.08 + trafficTier * 0.018);
+        } else if (v.signal === 0 && v.z < -18 && v.z > -158) {
+          // Active realistic lane-changing across the highway (fast cars weave left/right, trucks occasionally swap 2<->3)
+          const baseRate = v.isTruck ? 0.06 : 0.24;
+          const laneChangeRate = Math.min(0.48, baseRate + trafficTier * 0.035);
           if (Math.random() < laneChangeRate * dt) {
             const isFast = (v.type === 'supercar' || v.type === 'muscle');
-            const dir = isFast ? (v.lane > 0 ? -1 : 1) : (v.lane < 2 && Math.random() < 0.65 ? 1 : (Math.random() < 0.5 ? -1 : 1));
-            const cand = v.lane + dir;
-            if (cand >= minAllowedLane && cand <= 3 && isLaneClear(cand, v.z + v.lenR + 7.5, v.z - v.lenF - 10.5, 4.2)) {
-              v.signal = dir;
-              v.targetLane = cand;
-              v.signalTimer = 1.45;
+            const prefDir = isFast ? (v.lane > 0 ? -1 : 1) : (Math.random() < 0.5 ? -1 : 1);
+            const tryDirs = [prefDir, -prefDir];
+            for (const dir of tryDirs) {
+              const cand = v.lane + dir;
+              if (cand < minAllowedLane || cand > 3) continue;
+              if (Math.abs(v.z) < 14 && Math.abs(laneX(cand) - player.x) < 2.1) continue;
+              if (isLaneClear(cand, v.z + v.lenR + 4.5, v.z - v.lenF - 7.5, 2.8)) {
+                v.signal = dir;
+                v.targetLane = cand;
+                v.signalTimer = 1.15;
+                break;
+              }
             }
           }
         }
