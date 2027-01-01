@@ -38,35 +38,43 @@ window.TRAudio = (() => {
     master.gain.value = enabled ? volume : 0;
     master.connect(ctx.destination);
 
-    // 1. Multi-Harmonic Engine & Exhaust Synth (fundamental + 5th/octave + deep sub-bass rumble + warm exhaust drive!)
+    // 1. Hollow, Darker Multi-Harmonic Exhaust Synth (deep sub-bass + resonant hollow muffler chamber + warm drive!)
     mOsc1 = ctx.createOscillator();
     mOsc1.type = 'sawtooth';
-    mOsc1.frequency.value = 68;
+    mOsc1.frequency.value = 54;
 
     mOsc2 = ctx.createOscillator();
     mOsc2.type = 'triangle';
-    mOsc2.frequency.value = 136;
+    mOsc2.frequency.value = 108;
 
     mOsc3 = ctx.createOscillator();
     mOsc3.type = 'sine';
-    mOsc3.frequency.value = 34;
+    mOsc3.frequency.value = 27;
 
     const mDrive = ctx.createWaveShaper();
-    mDrive.curve = makeDriveCurve(14);
+    mDrive.curve = makeDriveCurve(18);
     mDrive.oversample = '2x';
+
+    // Hollow dark muffler resonance (lowpass + subtle dark tunnel chest formant)
+    const mHollow = ctx.createBiquadFilter();
+    mHollow.type = 'peaking';
+    mHollow.frequency.value = 215;
+    mHollow.Q.value = 2.8;
+    mHollow.gain.value = 7.5;
 
     mFilter = ctx.createBiquadFilter();
     mFilter.type = 'lowpass';
-    mFilter.frequency.value = 460;
-    mFilter.Q.value = 2.1;
+    mFilter.frequency.value = 360;
+    mFilter.Q.value = 2.6;
 
     mGain = ctx.createGain();
     mGain.gain.value = 0;
 
     mOsc1.connect(mDrive);
     mOsc2.connect(mDrive);
-    mOsc3.connect(mFilter);
-    mDrive.connect(mFilter);
+    mOsc3.connect(mHollow);
+    mDrive.connect(mHollow);
+    mHollow.connect(mFilter);
     mFilter.connect(mGain);
     mGain.connect(master);
     mOsc1.start();
@@ -211,25 +219,35 @@ window.TRAudio = (() => {
     });
   }
 
-  // Crisp Exhaust Upshift Pop + Optional Turbo BOV Flutter
-  function playGearShift(hasTurbo = false, isEv = false) {
-    if (!ctx || !enabled || isEv) return;
+  // Assetto Corsa-Style Hollow Exhaust Backfire Bang + Crackle Pops!
+  function playBackfire(intensity = 1.0) {
+    if (!ctx || !enabled || !sharedNoiseBuf) return;
     const now = ctx.currentTime;
-    if (sharedNoiseBuf) {
+    const pops = intensity > 0.85 ? [0, 0.055, 0.12] : [0, 0.065];
+    pops.forEach((delay, idx) => {
       const src = ctx.createBufferSource();
       src.buffer = sharedNoiseBuf;
       const flt = ctx.createBiquadFilter();
-      flt.type = 'lowpass';
-      flt.frequency.setValueAtTime(340, now);
-      flt.frequency.exponentialRampToValueAtTime(85, now + 0.09);
+      flt.type = 'bandpass';
+      flt.frequency.setValueAtTime(idx === 0 ? 290 : 420, now + delay);
+      flt.frequency.exponentialRampToValueAtTime(75, now + delay + 0.095);
+      flt.Q.value = 1.6;
       const g = ctx.createGain();
-      g.gain.setValueAtTime(0.085, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+      const amp = (idx === 0 ? 0.18 : 0.095) * Math.min(1.2, intensity);
+      g.gain.setValueAtTime(0.001, now + delay);
+      g.gain.linearRampToValueAtTime(amp, now + delay + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.11);
       src.connect(flt);
       flt.connect(g);
       g.connect(master);
-      src.start(now, Math.random() * 1.2, 0.11);
-    }
+      src.start(now + delay, Math.random() * 1.2, 0.13);
+    });
+  }
+
+  // Crisp Exhaust Upshift Pop + Optional Turbo BOV Flutter
+  function playGearShift(hasTurbo = false, isEv = false) {
+    if (!ctx || !enabled || isEv) return;
+    playBackfire(0.92);
     if (hasTurbo && turboBoost > 0.28) {
       playTurboBov(turboBoost);
       turboBoost *= 0.45;
@@ -264,19 +282,19 @@ window.TRAudio = (() => {
         mFilter.frequency.setTargetAtTime(accelerating ? 1250 : 480 + norm * 240, now, 0.05);
         mGain.gain.setTargetAtTime(accelerating ? 0.056 : 0.022 + norm * 0.012, now, 0.05);
       } else {
-        // Realistic Multi-Gear Combustion Engine (9,000 RPM Flat-6 GT3 vs Deep AMG V8 Biturbo vs Exotic Twin-Turbo V8!)
+        // Darker, hollow multi-gear combustion exhaust (throaty tunnel resonance!)
         const gearStep = isGt3 ? 42 : (carId === 'stuttgart-c63' ? 32 : 44);
         const gearFrac = (kmh % gearStep) / gearStep;
-        const rpmNorm = Math.min(1.0, 0.24 + gearFrac * 0.66 + (kmh / 360) * 0.22);
-        const baseF = isGt3 ? (68 + rpmNorm * 145) : (carId === 'stuttgart-c63' ? (42 + rpmNorm * 82) : (54 + rpmNorm * 118));
-        const f1 = baseF + (accelerating ? 14 : 0);
-        const harm = isGt3 ? 1.50 : 1.333; // Flat-6 musical fifth vs V8 deep fourth growl
+        const rpmNorm = Math.min(1.0, 0.22 + gearFrac * 0.66 + (kmh / 360) * 0.22);
+        const baseF = isGt3 ? (56 + rpmNorm * 116) : (carId === 'stuttgart-c63' ? (36 + rpmNorm * 70) : (46 + rpmNorm * 98));
+        const f1 = baseF + (accelerating ? 10 : 0);
+        const harm = isGt3 ? 1.498 : 1.333;
         mOsc1.frequency.setTargetAtTime(f1, now, 0.04);
         mOsc2.frequency.setTargetAtTime(f1 * harm, now, 0.04);
         mOsc3.frequency.setTargetAtTime(f1 * 0.5, now, 0.04);
-        const cutoff = accelerating ? (isGt3 ? 1150 : 760) : (260 + rpmNorm * 320);
+        const cutoff = accelerating ? (isGt3 ? 640 : 450) : (185 + rpmNorm * 220);
         mFilter.frequency.setTargetAtTime(cutoff, now, 0.045);
-        mGain.gain.setTargetAtTime(accelerating ? 0.095 : 0.036 + rpmNorm * 0.028, now, 0.05);
+        mGain.gain.setTargetAtTime(accelerating ? 0.105 : 0.042 + rpmNorm * 0.028, now, 0.05);
       }
 
       // Turbocharger Spool Whine + Lift-Off Blow-Off Valve Flutter (ONLY on turbocharged cars!)
@@ -471,5 +489,5 @@ window.TRAudio = (() => {
     sub.stop(now + 0.27);
   }
 
-  return { init, setEnabled, setVolume, updateEngine, playGearShift, playTurboBov, playWhoosh, playNearMiss, playHorn, playPickup, playCrash };
+  return { init, setEnabled, setVolume, updateEngine, playGearShift, playBackfire, playTurboBov, playWhoosh, playNearMiss, playHorn, playPickup, playCrash };
 })();
