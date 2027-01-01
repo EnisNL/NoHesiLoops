@@ -716,13 +716,19 @@ window.TRGame = (() => {
         spawnVehicle(3, -92, 'van');
         spawnVehicle(2, -102, 'supercar');
       } else {
-        spawnVehicle(0, -32, 'muscle');
-        spawnVehicle(2, -40, 'semi');
-        spawnVehicle(3, -44, 'semi'); // Side-by-side semis demonstrating wide ride-through gap!
-        spawnVehicle(1, -56, 'hatchback');
+        // Intense heavy rush-hour gridlock right from the start in Scooter Mode!
+        spawnVehicle(0, -24, 'sedan');
+        spawnVehicle(2, -28, 'semi');
+        spawnVehicle(3, -32, 'semi');
+        spawnVehicle(1, -38, 'hatchback');
+        spawnVehicle(0, -48, 'muscle');
+        spawnVehicle(2, -52, 'van');
+        spawnVehicle(3, -58, 'box');
+        spawnVehicle(1, -64, 'suv');
         spawnVehicle(0, -72, 'supercar');
-        spawnVehicle(2, -84, 'van');
-        spawnVehicle(1, -98, 'sedan');
+        spawnVehicle(2, -80, 'sedan');
+        spawnVehicle(3, -86, 'semi');
+        spawnVehicle(1, -94, 'hatchback');
       }
     }
 
@@ -754,7 +760,9 @@ window.TRGame = (() => {
         }
       }
       const spec = VEHICLE_SPECS[type];
-      const vKmh = Math.max(56, Math.min(116, spec.minKmh + Math.random() * (spec.maxKmh - spec.minKmh)));
+      const rawKmh = Math.max(56, Math.min(116, spec.minKmh + Math.random() * (spec.maxKmh - spec.minKmh)));
+      // In Scooter Mode, highway traffic crawls in heavy rush hour (~34-64 km/h) so your 125+ km/h scooter flies past them!
+      const vKmh = isCarMode() ? rawKmh : (rawKmh * 0.56);
       vehicles.push({
         type, lane, targetLane: lane,
         x: laneX(lane) + (Math.random() - 0.5) * 0.14,
@@ -782,26 +790,26 @@ window.TRGame = (() => {
     }
 
     function trySpawnTraffic() {
-      // Traffic escalates every 500m — crowded & thrilling in both Scooters and wider Autobahn Cars Mode!
+      // Traffic escalates every 500m — Scooter Mode is packed bumper-to-bumper rush hour for intense lane-splitting!
       const tier = trafficTier;
       const isCar = isCarMode();
-      const maxAhead = isCar ? Math.min(24, 12 + tier * 3) : Math.min(26, 12 + tier * 3);
+      const maxAhead = isCar ? Math.min(24, 12 + tier * 3) : Math.min(38, 24 + tier * 4);
       let aheadCount = 0;
       for (const v of vehicles) { if (v.z < 12) aheadCount++; }
       if (aheadCount >= maxAhead) return;
 
       const zSpawn = -104;
-      const blockedPad = isCar ? Math.max(9.2, 16.2 - tier * 1.1) : Math.max(7.6, 15.2 - tier * 1.15);
-      const clearPad = isCar ? Math.max(3.4, 5.8 - tier * 0.35) : Math.max(2.6, 5.4 - tier * 0.42);
+      const blockedPad = isCar ? Math.max(9.2, 16.2 - tier * 1.1) : Math.max(4.6, 8.8 - tier * 0.75);
+      const clearPad = isCar ? Math.max(3.4, 5.8 - tier * 0.35) : Math.max(1.8, 3.2 - tier * 0.25);
       const blocked = new Set();
       for (const v of vehicles) {
         if (v.z - v.lenF < zSpawn + blockedPad) { blocked.add(v.lane); blocked.add(v.targetLane); }
       }
       const open = [0, 1, 2, 3].filter(l => !blocked.has(l));
       if (open.length === 0) return;
-      if (open.length === 1 && tier < 3) return;
+      if (isCar && open.length === 1 && tier < 3) return;
 
-      // Scale wave size with every 500m tier while keeping staggered Z gaps so there is ALWAYS a clean passing line!
+      // Scale wave size with every 500m tier while keeping staggered Z gaps so you can always razor-split!
       const r = Math.random();
       let desired = 1;
       if (isCar) {
@@ -810,22 +818,20 @@ window.TRGame = (() => {
         else if (tier === 2) desired = r < 0.58 ? 3 : 2;
         else desired = r < 0.78 ? 3 : 2;
       } else {
-        if (tier === 0) desired = r < 0.62 ? 2 : 1;
-        else if (tier === 1) desired = r < 0.32 ? 3 : 2;
-        else if (tier === 2) desired = r < 0.56 ? 3 : 2;
-        else if (tier === 3) desired = r < 0.76 ? 3 : 2;
-        else desired = r < 0.25 ? 4 : (r < 0.88 ? 3 : 2);
+        if (tier === 0) desired = r < 0.55 ? 3 : 2;
+        else if (tier === 1) desired = r < 0.28 ? 4 : 3;
+        else desired = r < 0.45 ? 4 : 3;
       }
 
-      const maxPerWave = isCar ? Math.max(1, open.length - 1) : (tier >= 4 ? open.length : Math.max(1, open.length - 1));
+      const maxPerWave = isCar ? Math.max(1, open.length - 1) : open.length;
       const actualCount = Math.max(1, Math.min(maxPerWave, desired));
-      const staggerBase = isCar ? Math.max(3.6, 5.8 - tier * 0.28) : Math.max(2.4, 4.4 - tier * 0.28);
+      const staggerBase = isCar ? Math.max(3.6, 5.8 - tier * 0.28) : Math.max(1.8, 3.0 - tier * 0.20);
       for (let i = 0; i < actualCount; i++) {
         const pick = Math.floor(Math.random() * open.length);
         const lane = open.splice(pick, 1)[0];
-        const extraStagger = (i === 3) ? 5.5 : 0;
-        const staggerZ = zSpawn - i * (staggerBase + Math.random() * 3.6) - extraStagger;
-        if (isLaneClear(lane, staggerZ + clearPad + 1.5, staggerZ - clearPad - 2.5, clearPad)) {
+        const extraStagger = (i === 3) ? 4.2 : 0;
+        const staggerZ = zSpawn - i * (staggerBase + Math.random() * 2.6) - extraStagger;
+        if (isLaneClear(lane, staggerZ + clearPad + 1.2, staggerZ - clearPad - 2.0, clearPad)) {
           spawnVehicle(lane, staggerZ, null);
         }
       }
@@ -1104,13 +1110,17 @@ window.TRGame = (() => {
         }
       }
 
-      // Progressive rush-hour spawn cadence: gets faster & busier every 500m!
+      // Progressive rush-hour spawn cadence: Scooter Mode spawns 2x denser bumper-to-bumper waves!
       spawnTimer -= dt;
       if (spawnTimer <= 0) {
         trySpawnTraffic();
         const speedFactor = Math.max(0.75, Math.min(2.1, player.kmh / 100));
-        const tierDelay = Math.max(0.11, 0.50 - Math.min(7, trafficTier) * 0.055) * (isCar ? 1.08 : 1.0);
-        const jitter = Math.max(0.04, 0.14 - Math.min(6, trafficTier) * 0.015) * (isCar ? 1.05 : 1.0);
+        const tierDelay = isCar
+          ? Math.max(0.11, 0.50 - Math.min(7, trafficTier) * 0.055) * 1.08
+          : Math.max(0.06, 0.23 - Math.min(6, trafficTier) * 0.025);
+        const jitter = isCar
+          ? Math.max(0.04, 0.14 - Math.min(6, trafficTier) * 0.015) * 1.05
+          : Math.max(0.02, 0.07 - Math.min(6, trafficTier) * 0.008);
         spawnTimer = (tierDelay / speedFactor) + Math.random() * jitter;
       }
 
