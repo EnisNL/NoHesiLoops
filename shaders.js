@@ -308,6 +308,7 @@ window.TRShaders = (() => {
     // Dedicated Physically-Based Automotive Window Glass Shader (pattern 10):
     // True IOR 1.52 Fresnel + analytical ray-traced tunnel light strips, wall stripes, headlights & police strobes!
     if (uTilePattern >= 9.5) {
+      if (dot(N, V) < 0.0) N = -N;
       float NdotV = max(dot(N, V), 0.0);
       vec3 R = reflect(-V, N);
       // True automotive & iridium goggle glass Fresnel (uClearcoatTint tints iridium goggles/visors cleanly!)
