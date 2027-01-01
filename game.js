@@ -237,37 +237,42 @@ window.TRGame = (() => {
         c.scale(2.0, 1.0);
       }
 
-      // ======== LEFT PANEL (0..256): DRIVER SPEED / GEAR / RPM INSTRUMENT CLUSTER ========
-      c.fillStyle = '#07080b';
+      // ======== LEFT PANEL (0..256): BESPOKE PER-CAR OEM INSTRUMENT CLUSTER ========
+      const CAR_THEMES = {
+        'bavaria-m340i':     { bg: '#09090b', acc: '#facc15', acc2: '#ffffff', tag: '911 GT3 · 9,000 RPM', stat: 'OIL 96°C · 2.1 BAR', radio: 'GT3 TRACK FM', track: 'PCM SPORT CHRONO', eq: ['#facc15','#fde047','#f43f5e'], aux: (a, r) => a ? '9K REDLINE' : 'PDK SPORT' },
+        'stuttgart-c63':     { bg: '#0b0608', acc: '#f43f5e', acc2: '#e2e8f0', tag: 'AMG MBUX · V8 BITURBO', stat: '3× DIFF LOCK · OK', radio: 'AMG BURMESTER FM', track: 'V8 BITURBO · 22 PSI', eq: ['#fb7185','#f43f5e','#a855f7'], aux: (a, r) => `${(a ? 16.5 + r * 6.5 : 0.4).toFixed(1)} PSI` },
+        'ingolstadt-rs5':    { bg: '#0d0605', acc: '#fbbf24', acc2: '#ef4444', tag: 'SCUDERIA 550 · V12', stat: 'EXH 740°C · 6-MT', radio: 'MARANELLO V12 FM', track: 'PININFARINA GT', eq: ['#ef4444','#fbbf24','#fde047'], aux: (a, r) => a ? 'V12 SCREAM' : 'GATE 6-MT' },
+        'modena-giulia':     { bg: '#050b0e', acc: '#22d3ee', acc2: '#34d399', tag: 'HYPEROS · 800V AWD', stat: 'BAT 94% · 508 kW', radio: 'HYPEROS EV FM', track: 'DUAL MOTOR · ECO+', eq: ['#22d3ee','#34d399','#38bdf8'], aux: (a, r) => `${Math.round(a ? 180 + r * 328 : 14)} kW` },
+        'affalterbach-m5cs': { bg: '#060912', acc: '#38bdf8', acc2: '#f59e0b', tag: 'SU7 MAX · TRACK EV', stat: 'WING UP · 495 kW', radio: 'SU7 DOLBY ATMOS FM', track: 'BOOST LAUNCH READY', eq: ['#38bdf8','#818cf8','#f59e0b'], aux: (a, r) => `${Math.round(a ? 160 + r * 335 : 12)} kW` }
+      };
+      const th = (isCar && CAR_THEMES[scSpec.id]) || CAR_THEMES['bavaria-m340i'];
+
+      c.fillStyle = isCar ? th.bg : '#07080b';
       c.fillRect(0, 0, W, H);
 
-      c.strokeStyle = braking ? '#f43f5e' : (accelerating ? '#e8a857' : 'rgba(244,241,234,0.22)');
+      c.strokeStyle = braking ? '#f43f5e' : (accelerating ? (isCar ? th.acc : '#e8a857') : 'rgba(244,241,234,0.22)');
       c.lineWidth = 2.5;
       c.strokeRect(4, 4, W - 8, H - 8);
 
-      // Top bar: Brand + Drive State + Live Gear / Voltage
+      // Top bar: Brand + Drive State + Live OEM Telemetry
       c.fillStyle = 'rgba(255,255,255,0.045)';
       c.fillRect(7, 7, W - 14, 24);
 
-      c.font = '800 11.5px system-ui, sans-serif';
+      c.font = '800 10.5px system-ui, sans-serif';
       c.textAlign = 'left';
       c.textBaseline = 'middle';
-      c.fillStyle = '#e8a857';
-      c.fillText(scSpec.brand.toUpperCase(), 13, 19);
+      c.fillStyle = isCar ? th.acc : '#e8a857';
+      c.fillText(isCar ? th.tag : scSpec.brand.toUpperCase(), 13, 19);
 
       const modeTxt = braking ? 'BRAKE' : (kmh < 2 ? 'READY' : (accelerating ? (isCar ? 'SPORT+' : 'POWER') : 'COAST'));
-      const modeCol = braking ? '#fb7185' : (kmh < 2 ? '#e8a857' : (accelerating ? '#f4f1ea' : '#94a3b8'));
+      const modeCol = braking ? '#fb7185' : (kmh < 2 ? (isCar ? th.acc : '#e8a857') : (accelerating ? '#f4f1ea' : '#94a3b8'));
       c.fillStyle = modeCol;
-      c.font = '800 10.5px ui-monospace, monospace';
-      c.textAlign = 'center';
-      c.fillText(modeTxt, W * 0.50, 19);
-
+      c.font = '800 10px ui-monospace, monospace';
       c.textAlign = 'right';
       const gearStep = Math.max(30, topCapKmh / 7.4);
       const gear = Math.max(1, Math.min(8, Math.floor(kmh / gearStep) + 1));
       if (isCar) {
-        c.fillStyle = '#4ade80';
-        c.fillText(`90°C · OK`, W - 13, 19);
+        c.fillText(modeTxt, W - 13, 19);
       } else {
         const baseV = parseFloat(scSpec.voltage) || 60;
         const liveV = (baseV * 1.08 - (accelerating ? 1.6 : 0)).toFixed(1);
@@ -275,7 +280,7 @@ window.TRGame = (() => {
         c.fillText(`${liveV}V`, W - 13, 19);
       }
 
-      // Precision Segmented Tachometer RPM / Torque Bar
+      // Precision Segmented Tachometer RPM / kW Bar (per-car OEM colors!)
       const segs = 24;
       const ratio = isCar
         ? Math.min(1, 0.24 + (((kmh % gearStep) / gearStep) * 0.72) + (accelerating ? 0.08 : 0))
@@ -283,41 +288,39 @@ window.TRGame = (() => {
       for (let i = 0; i < segs; i++) {
         const active = (i / segs) < ratio;
         const sx = 13 + i * 9.6;
-        const col = i > 19 ? '#f43f5e' : (i > 14 ? '#e8a857' : '#f4f1ea');
+        const col = i > 19 ? '#f43f5e' : (i > 14 ? (isCar ? th.acc : '#e8a857') : (isCar ? th.acc2 : '#f4f1ea'));
         c.fillStyle = active ? col : 'rgba(255,255,255,0.08)';
         c.fillRect(sx, 38, 6.8, 10);
       }
 
       if (isCar) {
-        // Large Live Gear Badge on the Left + Oversized Speedometer Center + Turbo Boost Bar
-        c.fillStyle = 'rgba(232,168,87,0.14)';
+        // Large Live Gear Badge on the Left + Oversized Speedometer Center + Per-Car Aux Gauge (PSI / kW / V12!)
+        c.fillStyle = 'rgba(255,255,255,0.06)';
         c.fillRect(13, 60, 48, 56);
-        c.strokeStyle = 'rgba(232,168,87,0.65)';
+        c.strokeStyle = th.acc;
         c.lineWidth = 1.5;
         c.strokeRect(13, 60, 48, 56);
         c.fillStyle = '#94a3b8';
         c.font = '700 9px system-ui, sans-serif';
         c.textAlign = 'center';
-        c.fillText('GEAR', 37, 71);
-        c.fillStyle = '#e8a857';
+        c.fillText(scSpec.id === 'ingolstadt-rs5' ? 'GATE' : 'GEAR', 37, 71);
+        c.fillStyle = th.acc;
         c.font = '900 28px ui-monospace, monospace';
-        c.fillText(`D${gear}`, 37, 97);
+        c.fillText(scSpec.id === 'ingolstadt-rs5' ? `${Math.min(6, gear)}` : `D${gear}`, 37, 97);
 
         c.textAlign = 'center';
         c.fillStyle = braking ? '#fda4af' : '#f4f1ea';
         c.font = '900 60px ui-monospace, SFMono-Regular, Menlo, monospace';
         c.fillText(String(Math.round(kmh)).padStart(2, '0'), 138, 92);
 
-        c.font = '700 12px system-ui, sans-serif';
+        c.font = '700 11.5px system-ui, sans-serif';
         c.fillStyle = '#94a3b8';
         c.textAlign = 'left';
         c.fillText('KM/H', 194, 102);
 
-        // Live Turbo Boost PSI gauge
-        const psi = accelerating ? (14.2 + (ratio * 8.4)).toFixed(1) : '0.4';
-        c.fillStyle = accelerating ? '#38bdf8' : '#64748b';
-        c.font = '800 10.5px ui-monospace, monospace';
-        c.fillText(`${psi} PSI`, 192, 74);
+        c.fillStyle = accelerating ? th.acc : '#64748b';
+        c.font = '800 9.5px ui-monospace, monospace';
+        c.fillText(th.aux(accelerating, ratio), 186, 74);
       } else {
         c.textAlign = 'center';
         c.textBaseline = 'middle';
@@ -341,54 +344,51 @@ window.TRGame = (() => {
       c.fillStyle = 'rgba(255,255,255,0.08)';
       c.fillRect(13, 130, W - 26, 1);
 
-      c.fillStyle = kmh < 2 ? '#e8a857' : '#94a3b8';
-      c.font = '700 10.5px ui-monospace, monospace';
+      c.fillStyle = kmh < 2 ? (isCar ? th.acc : '#e8a857') : '#94a3b8';
+      c.font = '700 10px ui-monospace, monospace';
       c.textAlign = 'left';
-      c.fillText(kmh < 2 ? 'HOLD W / ↑ TO DRIVE' : (isCar ? `ODO ${Math.floor(distance)}M` : scSpec.power.toUpperCase()), 13, 144);
+      c.fillText(kmh < 2 ? 'HOLD W / ↑ TO DRIVE' : (isCar ? th.stat : scSpec.power.toUpperCase()), 13, 144);
 
       c.textAlign = 'right';
       c.fillStyle = '#cbd5e1';
-      c.fillText(`TOP ${topCapKmh}`, W - 13, 144);
+      c.fillText(`ODO ${Math.floor(distance)}M`, W - 13, 144);
 
-      // ======== RIGHT PANEL (256..512): CENTER RADIO / INFOTAINMENT / CLIMATE DISPLAY (Only redrawn at 8 Hz for max FPS!) ========
+      // ======== RIGHT PANEL (256..512): BESPOKE PER-CAR INFOTAINMENT & RADIO DISPLAY (8 Hz!) ========
       if (needRadio) {
         const ox = 256;
-        c.fillStyle = '#090b10';
+        c.fillStyle = th.bg;
         c.fillRect(ox, 0, W, H);
-        c.strokeStyle = 'rgba(232,168,87,0.35)';
+        c.strokeStyle = th.acc;
         c.lineWidth = 2;
         c.strokeRect(ox + 4, 4, W - 8, H - 8);
 
-        // Top Infotainment Status Bar (Time, BT, 5G, Sector)
         c.fillStyle = 'rgba(255,255,255,0.05)';
         c.fillRect(ox + 7, 7, W - 14, 22);
         c.font = '700 10px ui-monospace, monospace';
-        c.fillStyle = '#e8a857';
+        c.fillStyle = th.acc;
         c.textAlign = 'left';
-        c.fillText('FM RADIO · BT AUDIO', ox + 13, 18);
+        c.fillText('NOHESILOOPS · AUDIO', ox + 13, 18);
         c.fillStyle = '#94a3b8';
         c.textAlign = 'right';
         c.fillText('23:42 · 5G', ox + W - 13, 18);
 
-        // Radio Station Frequency & Track Info
         c.fillStyle = '#f4f1ea';
         c.font = '900 22px ui-monospace, monospace';
         c.textAlign = 'left';
         c.fillText('98.7', ox + 14, 52);
-        c.fillStyle = '#e8a857';
+        c.fillStyle = th.acc;
         c.font = '800 11px system-ui, sans-serif';
-        c.fillText('NOHESILOOPS FM', ox + 76, 46);
+        c.fillText(th.radio, ox + 76, 46);
         c.fillStyle = '#94a3b8';
         c.font = '600 10px system-ui, sans-serif';
-        c.fillText('NOW: NIGHT DRIVE (SYNTH)', ox + 76, 60);
+        c.fillText(th.track, ox + 76, 60);
 
-        // Animated Live Audio Equalizer Bars!
         const bars = 14;
         for (let i = 0; i < bars; i++) {
           const hNorm = 0.25 + 0.72 * Math.abs(Math.sin(time * 5.2 + i * 0.72) * Math.cos(time * 2.4 + i * 0.31));
           const bh = Math.round(hNorm * 32);
           const bx = ox + 14 + i * 16.4;
-          c.fillStyle = i > 10 ? '#ff5e2b' : (i > 6 ? '#e8a857' : '#38bdf8');
+          c.fillStyle = i > 10 ? th.eq[2] : (i > 6 ? th.eq[1] : th.eq[0]);
           c.fillRect(bx, 108 - bh, 11, bh);
         }
 
@@ -526,8 +526,8 @@ window.TRGame = (() => {
 
     function rebuildFBOs() {
       const rect = canvas.getBoundingClientRect();
-      // Ultra-fast DPR & zero-MSAA-stall budget on High/Med/Low (eliminates macOS MSAA resolve lag completely!)
-      const dprCap = settings.preset === 'ultra' ? 1.35 : 1.0;
+      // Crisp anti-aliased DPR budget (eliminates jagged pixels while maintaining 90-144+ FPS!)
+      const dprCap = settings.preset === 'ultra' ? 1.4 : (settings.preset === 'maxfps' ? 1.0 : 1.15);
       const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
       const w = Math.max(320, Math.floor(rect.width * dpr * settings.renderScale));
       const h = Math.max(200, Math.floor(rect.height * dpr * settings.renderScale));
@@ -1118,8 +1118,14 @@ window.TRGame = (() => {
       }
       player.accelBlend += ((player.accelerating && player.kmh < overdriveTopKmh - 2 ? 1 : 0) - player.accelBlend) * Math.min(1, dt * 5.0);
       player.brakeBlend += ((player.braking && player.kmh > 10 ? 1 : 0) - player.brakeBlend) * Math.min(1, dt * 6.5);
-      const targetPitch = player.braking ? (isCar ? -0.022 : -0.045) : (player.accelerating ? (isCar ? 0.015 : 0.028) : 0);
-      player.pitch += (targetPitch - player.pitch) * Math.min(1, dt * 7);
+      // Authentic per-car suspension squat (jump-up on gas) & nose-dive (dip forward on brake) — extra pronounced on the tall Mercedes-AMG G63!
+      const isG63 = isCar && custom.carId === 'stuttgart-c63';
+      const targetPitch = player.braking
+        ? (isG63 ? -0.070 : (isCar ? -0.024 : -0.045))
+        : (player.accelerating ? (isG63 ? 0.056 : (isCar ? 0.016 : 0.028)) : 0);
+      player.pitch += (targetPitch - player.pitch) * Math.min(1, dt * (isG63 ? 6.2 : 7.0));
+      const targetSuspY = isG63 ? (player.braking ? -0.028 : (player.accelerating ? 0.030 : 0)) : 0;
+      player.suspY = (player.suspY || 0) + (targetSuspY - (player.suspY || 0)) * Math.min(1, dt * 6.5);
       player.bob += dt * (player.kmh > 2 ? (4 + player.speed * 0.22) : 0);
 
       // Smooth Dynamic Speed FOV Warp (expands cleanly with speed, surges subtly under hard throttle, compresses on braking)
@@ -2193,7 +2199,7 @@ window.TRGame = (() => {
             const vibY = vib > 0.01 ? (Math.sin(time * 88.0) * 0.0085 + Math.sin(time * 143.0) * 0.0045) * vib : 0;
             const vibX = vib > 0.01 ? Math.cos(time * 74.0) * 0.007 * vib : 0;
             const vibRoll = vib > 0.01 ? Math.sin(time * 96.0) * 0.018 * vib : 0;
-            const bobY = Math.sin(player.bob) * (isCar ? 0.0035 : 0.007) + vibY;
+            const bobY = Math.sin(player.bob) * (isCar ? 0.0035 : 0.007) + vibY + (isCar ? (player.suspY || 0) : 0);
             if (isCar) {
               if (camMode === 2) {
                 drawPlayerCarAt(u, player.x + vibX, bobY, 0, player.pitch, player.yaw, player.lean + vibRoll * 0.4, player.wheelRot, -player.steerWheelRot * 0.42, player.speed, player.braking);
