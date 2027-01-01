@@ -958,22 +958,22 @@ window.TRGame = (() => {
 
       let maxLat;
       if (isCar) {
-        // Fast, agile turning with smooth progressive ease-in so quick taps stay clean and full turns respond immediately!
+        // Balanced, weighty car steering with smooth progressive ease-in so lane changes feel controlled rather than twitchy
         if (steer !== 0) {
           if (Math.sign(steer) !== Math.sign(player.steerHold) && Math.abs(player.steerHold) > 0.05) {
-            player.steerHold += (steer - player.steerHold) * Math.min(1, dt * 11.0);
+            player.steerHold += (steer - player.steerHold) * Math.min(1, dt * 8.5);
           } else {
-            player.steerHold = Math.max(-1, Math.min(1, player.steerHold + steer * dt * 4.8));
+            player.steerHold = Math.max(-1, Math.min(1, player.steerHold + steer * dt * 3.5));
           }
         } else {
-          const dec = dt * 6.8;
+          const dec = dt * 5.8;
           if (Math.abs(player.steerHold) <= dec) player.steerHold = 0;
           else player.steerHold -= Math.sign(player.steerHold) * dec;
         }
         const holdMag = Math.abs(player.steerHold);
-        const expSteer = Math.sign(player.steerHold) * (Math.pow(holdMag, 1.35) * 0.60 + holdMag * 0.40);
-        maxLat = 7.5 * spdGrip * sc.handling * (0.20 + 0.80 * moveFactor);
-        player.vx += (expSteer * maxLat - player.vx) * Math.min(1, dt * (steer !== 0 ? 7.4 : 8.0));
+        const expSteer = Math.sign(player.steerHold) * (Math.pow(holdMag, 1.50) * 0.68 + holdMag * 0.32);
+        maxLat = 5.8 * spdGrip * sc.handling * (0.20 + 0.80 * moveFactor);
+        player.vx += (expSteer * maxLat - player.vx) * Math.min(1, dt * (steer !== 0 ? 5.8 : 7.0));
       } else {
         player.steerHold = 0;
         maxLat = 6.2 * spdGrip * sc.handling * (0.20 + 0.80 * moveFactor);
