@@ -2530,11 +2530,55 @@ window.TRMeshes = (() => {
     // 1. Sculpted Double-Coat Metallic Hood + Tapered Power-Dome Ridges + Rubber Wipers + Teardrop Glass Mirrors!
     B.paint.addSmoothLoft([
       { z: -dl + 0.08, pts: [[-hw * 0.82, 0.66], [hw * 0.82, 0.66], [hw * 0.74, 0.74], [-hw * 0.74, 0.74]] },
-      { z: -1.45,      pts: [[-hw * 0.90, 0.78], [hw * 0.90, 0.78], [hw * 0.80, 0.90], [-hw * 0.80, 0.90]] },
-      { z: -0.92,      pts: [[-hw * 0.92, 0.88], [hw * 0.92, 0.88], [hw * 0.82, 0.96], [-hw * 0.82, 0.96]] }
+      { z: -1.45,      pts: [[-hw * 0.92, 0.78], [hw * 0.92, 0.78], [hw * 0.80, 0.90], [-hw * 0.80, 0.90]] },
+      { z: -0.84,      pts: [[-hw * 0.96, 0.86], [hw * 0.96, 0.86], [hw * 0.84, 0.95], [-hw * 0.84, 0.95]] }
     ], true, true);
+
+    // 1B. FULL SEALED 1ST-PERSON CABIN TUB: Solid Floor Pan, Front Firewall, Lower Knee-Bolster & Full Sculpted Doors!
+    // (Completely eliminates any gap showing the road underneath the car or beside the doors!)
+    B.rubber.addSmoothLoft([
+      { z: -1.22, pts: [[-hw * 1.02, 0.22], [hw * 1.02, 0.22], [hw * 1.02, 0.36], [-hw * 1.02, 0.36]] },
+      { z:  0.72, pts: [[-hw * 1.02, 0.22], [hw * 1.02, 0.22], [hw * 1.02, 0.36], [-hw * 1.02, 0.36]] }
+    ], true, true);
+    // Angled Front Firewall Bulkhead (seals floor y=0.30 all the way up into the hood/dashboard y=0.92)
+    B.carbon.addSmoothLoft([
+      { z: -1.14, pts: [[-hw * 0.98, 0.28], [hw * 0.98, 0.28], [hw * 0.96, 0.91], [-hw * 0.96, 0.91]] },
+      { z: -0.88, pts: [[-hw * 0.98, 0.28], [hw * 0.98, 0.28], [hw * 0.96, 0.91], [-hw * 0.96, 0.91]] }
+    ], true, true);
+    // Lower Dashboard Knee-Bolster Undershield (seals under the dash from y=0.60 to 0.76 behind z=-0.63)
+    B.carbon.addSmoothLoft([
+      { z: -0.90, pts: [[-hw * 0.94, 0.58], [hw * 0.94, 0.58], [hw * 0.92, 0.76], [-hw * 0.92, 0.76]] },
+      { z: -0.63, pts: [[-hw * 0.90, 0.62], [hw * 0.90, 0.62], [hw * 0.88, 0.76], [-hw * 0.88, 0.76]] }
+    ], true, true);
+    // Brushed Aluminum Sport Pedals (Dead Pedal, Brake, Accelerator) in the driver footwell
+    for (const [px, pw, ph] of [[drvX - 0.16, 0.055, 0.14], [drvX - 0.03, 0.068, 0.095], [drvX + 0.08, 0.048, 0.13]]) {
+      B.chrome.addCylinder([px, 0.40, -0.86], [px, 0.40 + ph, -0.90], pw * 0.48, pw * 0.46, 8, true);
+    }
+
     for (const s of [-1, 1]) {
       B.paint.addCylinder([s * 0.24, 0.86, -1.85], [s * 0.30, 0.94, -0.98], 0.032, 0.042, 10, true);
+      // Full-Height Solid Sculpted Door Panel & Rocker Sill (seals floor y=0.26 up to window beltline y=0.90, front fender z=-1.10 to behind seat z=+0.68!)
+      const xIn = s * (hw * 0.84);
+      const xOut = s * (hw * 1.03);
+      const xLo = s < 0 ? xOut : xIn;
+      const xHi = s < 0 ? xIn : xOut;
+      B.carbon.addSmoothLoft([
+        { z: -1.10, pts: [[xLo, 0.26], [xHi, 0.26], [xHi, 0.90], [xLo, 0.90]] },
+        { z: -0.58, pts: [[xLo, 0.26], [xHi, 0.26], [xHi, 0.90], [xLo, 0.90]] },
+        { z:  0.68, pts: [[xLo, 0.26], [xHi, 0.26], [xHi, 0.90], [xLo, 0.90]] }
+      ], true, true);
+      // Painted Exterior Door Skin Beltline & Mirror Corner Gusset (closes any crack beside A-pillar & exterior mirror!)
+      B.paint.addSmoothLoft([
+        { z: -1.04, pts: [[xLo, 0.84], [xHi, 0.84], [xHi, 0.94], [xLo, 0.94]] },
+        { z: -0.56, pts: [[xLo, 0.84], [xHi, 0.84], [xHi, 0.93], [xLo, 0.93]] }
+      ], true, true);
+      // Sculpted Door Armrest, Chrome Door Pull & Lower Speaker Grille
+      B.rubber.addCylinder([s * (hw * 0.81), 0.67, -0.58], [s * (hw * 0.81), 0.66, 0.22], 0.048, 0.048, 10, true);
+      B.chrome.addCylinder([s * (hw * 0.82), 0.78, -0.44], [s * (hw * 0.82), 0.78, -0.31], 0.012, 0.012, 8, true);
+      B.chrome.addCylinder([s * (hw * 0.835), 0.52, -0.60], [s * (hw * 0.815), 0.52, -0.60], 0.068, 0.068, 14, true);
+      // B-Pillar behind the seats so wide FOV never peeks out rear side gaps
+      B.carbon.addCylinder([s * (hw * 0.86), 0.86, 0.44], [s * (hw * 0.70), spec.roofH - 0.03, 0.42], 0.055, 0.048, 10, true);
+
       // Aerodynamic Teardrop Exterior Side Mirrors (angled toward driver, with LIVE 3D rear-camera mirror glass!)
       B.paint.addCylinder([s * (hw - 0.02), 0.97, -0.60], [s * (hw + 0.07), 1.02, -0.58], 0.016, 0.020, 8);
       B.paint.addSphere(s * (hw + 0.10), 1.025, -0.58, 0.095, 0.052, 0.064, 7, 12);
@@ -2548,20 +2592,25 @@ window.TRMeshes = (() => {
         B.mirrorScreen.addTri(i0, i1, i2); B.mirrorScreen.addTri(i0, i2, i3);
       }
       // Sculpted Curved Door Bolsters, Rubber Window Seals & Ambient LED Strip
-      B.carbon.addCylinder([s * (hw * 0.90), 0.82, -0.76], [s * (hw * 0.90), 0.80, 0.06], 0.075, 0.075, 10, true);
-      B.rubber.addCylinder([s * (hw * 0.86), 0.90, -0.74], [s * (hw * 0.86), 0.89, 0.04], 0.016, 0.016, 8, true); // Door rubber weatherstrip
-      B.led.addCylinder(   [s * (hw * 0.85), 0.855, -0.70], [s * (hw * 0.85), 0.845, 0.00], 0.007, 0.007, 6, true);
+      B.carbon.addCylinder([s * (hw * 0.87), 0.84, -0.82], [s * (hw * 0.87), 0.83, 0.44], 0.068, 0.068, 10, true);
+      B.rubber.addCylinder([s * (hw * 0.86), 0.90, -0.80], [s * (hw * 0.86), 0.89, 0.44], 0.018, 0.018, 8, true); // Door rubber weatherstrip
+      B.led.addCylinder(   [s * (hw * 0.83), 0.855, -0.74], [s * (hw * 0.83), 0.845, 0.30], 0.007, 0.007, 6, true);
     }
     B.rubber.addCylinder([-0.52, 0.955, -0.98], [-0.02, 0.965, -0.95], 0.010, 0.010, 6); // Rubber wiper L
     B.rubber.addCylinder([ 0.04, 0.955, -0.98], [ 0.54, 0.965, -0.95], 0.010, 0.010, 6); // Rubber wiper R
 
-    // 2. Sculpted A-Pillars, Curved Headliner Header, Overhead Dome Console & LIVE 3D Interior Rearview Mirror!
+    // 2. Sculpted A-Pillars, Curved Headliner Header, Solid Roof Panel, Overhead Dome Console & LIVE 3D Interior Rearview Mirror!
     const mirTopY = Math.min(1.245, spec.roofH - 0.08);
     for (const s of [-1, 1]) {
-      B.carbon.addCylinder([s * (hw * 0.84), 0.94, -0.88], [s * (hw * 0.68), spec.roofH - 0.04, -0.26], 0.036, 0.032, 10);
-      B.rubber.addCylinder([s * (hw * 0.81), 0.94, -0.87], [s * (hw * 0.65), spec.roofH - 0.04, -0.25], 0.014, 0.014, 6);
+      B.carbon.addCylinder([s * (hw * 0.84), 0.92, -0.88], [s * (hw * 0.68), spec.roofH - 0.04, -0.26], 0.038, 0.034, 10);
+      B.rubber.addCylinder([s * (hw * 0.81), 0.92, -0.87], [s * (hw * 0.65), spec.roofH - 0.04, -0.25], 0.014, 0.014, 6);
     }
-    B.carbon.addCylinder([-hw * 0.68, spec.roofH - 0.03, -0.26], [hw * 0.68, spec.roofH - 0.03, -0.26], 0.046, 0.046, 10, true);
+    B.carbon.addCylinder([-hw * 0.70, spec.roofH - 0.03, -0.26], [hw * 0.70, spec.roofH - 0.03, -0.26], 0.048, 0.048, 10, true);
+    // Solid Curved Roof Headliner above the cockpit (closes any top gap at wide FOV!)
+    B.carbon.addSmoothLoft([
+      { z: -0.28, pts: [[-hw * 0.72, spec.roofH - 0.03], [hw * 0.72, spec.roofH - 0.03], [hw * 0.68, spec.roofH + 0.04], [-hw * 0.68, spec.roofH + 0.04]] },
+      { z:  0.65, pts: [[-hw * 0.74, spec.roofH - 0.02], [hw * 0.74, spec.roofH - 0.02], [hw * 0.70, spec.roofH + 0.05], [-hw * 0.70, spec.roofH + 0.05]] }
+    ], true, true);
     B.carbon.addSphere(0, spec.roofH - 0.065, -0.40, 0.095, 0.026, 0.045, 6, 10);
     B.carbon.addCylinder([0, spec.roofH - 0.06, -0.42], [-0.02, mirTopY + 0.02, -0.48], 0.010, 0.010, 6);
     // Sleek Frameless Interior Rearview Mirror Housing + Live 3D Mirror Screen (positioned clearly in top-center windshield!)
@@ -2602,11 +2651,12 @@ window.TRMeshes = (() => {
       B.chrome.addSphere(vx, vy, -0.546, vr * 0.28, vr * 0.28, 0.012, 6, 8); // Center turbine nozzle cone
     }
 
-    // 4. Sculpted Curved Center Console, Knurled Dials, Red Start/Stop Button, Leather/Rubber Shifter Boot & Ergonomic Shifter!
+    // 4. Sculpted Curved Center Console Tunnel (sealed all the way down into the floor pan & back into padded armrest!), Knurled Dials, Red Start/Stop Button & Shifter!
     B.carbon.addSmoothLoft([
-      { z: -0.68, pts: [[-0.04, 0.60], [0.28, 0.60], [0.30, 0.81], [-0.02, 0.81]] },
-      { z: -0.34, pts: [[-0.05, 0.58], [0.29, 0.58], [0.28, 0.815], [-0.02, 0.815]] },
-      { z:  0.02, pts: [[-0.04, 0.58], [0.28, 0.58], [0.26, 0.79], [-0.02, 0.79]] }
+      { z: -0.92, pts: [[-0.08, 0.28], [0.32, 0.28], [0.30, 0.81], [-0.02, 0.81]] },
+      { z: -0.34, pts: [[-0.08, 0.28], [0.32, 0.28], [0.28, 0.815], [-0.02, 0.815]] },
+      { z:  0.02, pts: [[-0.08, 0.28], [0.32, 0.28], [0.26, 0.79], [-0.02, 0.79]] },
+      { z:  0.58, pts: [[-0.08, 0.28], [0.32, 0.28], [0.26, 0.77], [-0.02, 0.77]] }
     ], true, true);
     // Physical Knurled Chrome Climate & Radio Volume Rotary Dials
     for (const kx of [0.03, 0.15, 0.27]) {
