@@ -2846,8 +2846,8 @@ window.TRMeshes = (() => {
     B.rubber.addCylinder([ 0.04, 0.955, -0.98], [ 0.54, 0.965, -0.95], 0.010, 0.010, 6); // Rubber wiper R
 
     // 2. Sculpted A-Pillars, Curved Headliner Header, Full-Width Solid Roof Panel, Sun Visors & LIVE 3D Interior Rearview Mirror!
-    const roofY = Math.max(1.30, spec.roofH); // Guarantee generous headroom on low-slung sports cars so camera NEVER sees above the roof!
-    const mirTopY = Math.min(1.235, roofY - 0.085);
+    const roofY = Math.max(1.52, spec.roofH + 0.14); // Generous panoramic windshield opening + full headroom for seat height slider!
+    const mirTopY = roofY - 0.10;
     for (const s of [-1, 1]) {
       B.carbon.addCylinder([s * (hw * 0.84), 0.92, -0.88], [s * (hw * 0.72), roofY - 0.03, -0.34], 0.040, 0.036, 10);
       B.rubber.addCylinder([s * (hw * 0.81), 0.92, -0.87], [s * (hw * 0.69), roofY - 0.03, -0.33], 0.014, 0.014, 6);
@@ -2982,7 +2982,7 @@ window.TRMeshes = (() => {
 
     // 6. ULTRA-SMOOTH 48-SEGMENT ERGONOMIC MOTORSPORT STEERING WHEEL (True Continuous Sculpted Torus — ZERO Cubes/Gaps!)
     const W = makeBucket();
-    const wR = 0.190;
+    const wR = 0.168;
     const wSegs = 48, tubeSegs = 12;
     const ringPts = [];
     for (let i = 0; i < wSegs; i++) {
