@@ -1518,6 +1518,7 @@ window.TRGame = (() => {
     const C_SC_AMBER = new Float32Array([1.0, 0.65, 0.08]);
     const C_GLOVE = new Float32Array([0.068, 0.072, 0.084]);
     const C_ARMOR = new Float32Array([0.10, 0.11, 0.13]);
+    const C_INTERIOR_LINING = new Float32Array([0.024, 0.026, 0.032]);
 
     const matState = { metal: -1, rough: -1, cc: -1, ccRough: -1, emInt: -1, flake: -1, pattern: -1 };
     function resetMatCache() {
@@ -1654,6 +1655,14 @@ window.TRGame = (() => {
       const trim = getActiveTrim();
       const led = getActiveLed();
       setModelMatrix(u, x, y, z, rx, ry, rz);
+
+      // Seal the ENTIRE inside of the car body (roof, doors, pillars, wheel arches, trunk) in matte dark charcoal
+      // via back-face rendering — 100% solid interior with ZERO polygons ever touching the outside of the car!
+      gl.cullFace(gl.FRONT);
+      setMat(u, C_INTERIOR_LINING, 0.0, 0.96, 0.0, 0.5, C_ONE, C_ZERO, 0.0, 0.0, 0.0);
+      drawMesh(cm.paint);
+      if (cm.carbon) drawMesh(cm.carbon);
+      gl.cullFace(gl.BACK);
 
       setMat(u, paint.base, Math.min(0.98, paint.metal + custom.metallicBoost), paint.rough, custom.clearcoat, 0.042, paint.tint, C_ZERO, 0.0, paint.flake * custom.flake, 8.0);
       drawMesh(cm.paint);
@@ -2117,6 +2126,13 @@ window.TRGame = (() => {
             setMat(u, v.truckPaint.box, 0.54, 0.32, 0.38, 0.20, C_ONE, C_ZERO, 0.0, 0.0, 4.0);
             drawMesh(m.trim);
           } else {
+            // Solid dark interior lining on close/mid NPC cars so windows never show hollow back-culled metal!
+            if (!fastPass && absZ < 42) {
+              gl.cullFace(gl.FRONT);
+              setMat(u, C_INTERIOR_LINING, 0.0, 0.96, 0.0, 0.5, C_ONE, C_ZERO, 0.0, 0.0, 0.0);
+              drawMesh(m.paint);
+              gl.cullFace(gl.BACK);
+            }
             setMat(u, v.paint.base, v.paint.metal, v.paint.rough, v.paint.cc, 0.042, v.paint.tint, C_ZERO, 0.0, v.paint.flake || 0.85, 8.0);
             drawMesh(m.paint);
           }
