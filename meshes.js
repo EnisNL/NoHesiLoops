@@ -2633,8 +2633,8 @@ window.TRMeshes = (() => {
       { z: -0.76, pts: [[-hw * 0.88, 0.70], [hw * 0.88, 0.70], [hw * 0.86, 0.92], [0.16, 0.93], [drvX + 0.22, 1.03], [drvX - 0.22, 1.03], [-hw * 0.86, 0.91]] },
       { z: -0.63, pts: [[-hw * 0.84, 0.74], [hw * 0.84, 0.74], [hw * 0.82, 0.88], [0.16, 0.88], [drvX + 0.20, 0.88], [drvX - 0.20, 0.88], [-hw * 0.82, 0.88]] }
     ], true, true);
-    // Sleek Driver Gauge Cluster Sun-Visor Hood (arches cleanly OVER the speedometer at y=1.03, never blocking it!)
-    B.carbon.addCylinder([drvX - 0.19, 1.03, -0.66], [drvX + 0.19, 1.03, -0.66], 0.022, 0.022, 10, true);
+    // Sleek Driver Gauge Cluster Sun-Visor Hood (arches cleanly OVER the speedometer at y=1.052, never blocking it!)
+    B.carbon.addCylinder([drvX - 0.19, 1.052, -0.66], [drvX + 0.19, 1.052, -0.66], 0.022, 0.022, 10, true);
     // Rounded Infotainment / Radio Floating Housing (ends at z=-0.635, cleanly behind the radio display!)
     B.carbon.addSmoothLoft([
       { z: -0.685, pts: [[-0.015, 0.885], [0.335, 0.885], [0.335, 1.045], [-0.015, 1.045]] },
@@ -2679,14 +2679,14 @@ window.TRMeshes = (() => {
     SH.chrome.addCylinder([0, 0.02, 0], [0, 0.105, -0.020], 0.015, 0.017, 10);
     SH.carbon.addSphere(0, 0.122, -0.024, 0.028, 0.034, 0.030, 8, 12);
     SH.led.addSphere(   0, 0.152, -0.024, 0.014, 0.006, 0.014, 5, 8);
-    // Steering column stalk + turn-signal & wiper wands
-    B.rubber.addCylinder([drvX, 0.855, -0.58], [drvX, 0.855, -0.46], 0.044, 0.038, 12);
-    B.rubber.addCylinder([drvX - 0.03, 0.865, -0.50], [drvX - 0.14, 0.89, -0.49], 0.009, 0.011, 8, true); // Turn stalk
-    B.rubber.addCylinder([drvX + 0.03, 0.865, -0.50], [drvX + 0.14, 0.89, -0.49], 0.009, 0.011, 8, true); // Wiper stalk
+    // Steering column stalk + turn-signal & wiper wands (aligned to upright wheelPos y=0.888!)
+    B.rubber.addCylinder([drvX, 0.888, -0.58], [drvX, 0.888, -0.46], 0.042, 0.036, 12);
+    B.rubber.addCylinder([drvX - 0.03, 0.892, -0.50], [drvX - 0.15, 0.915, -0.49], 0.009, 0.011, 8, true); // Turn stalk
+    B.rubber.addCylinder([drvX + 0.03, 0.892, -0.50], [drvX + 0.15, 0.915, -0.49], 0.009, 0.011, 8, true); // Wiper stalk
 
-    // 5. DUAL-ZONE LIVE RETINA DISPLAYS (Right-side-up v: 0=bottom, 1=top to match SCREEN_FRAG 1.0-vUv.y!)
+    // 5. DUAL-ZONE LIVE RETINA DISPLAYS (Right-side-up v: 0=bottom, 1=top; framed cleanly through the open upper window of the upright steering wheel!)
     const dW = 0.34, dH = 0.145;
-    const dY = 0.952, dZ = -0.595;
+    const dY = 0.968, dZ = -0.595;
     const hwD = dW * 0.5, hhD = dH * 0.5;
     {
       const p0 = [drvX - hwD, dY - hhD, dZ], p1 = [drvX + hwD, dY - hhD, dZ];
@@ -2707,29 +2707,29 @@ window.TRMeshes = (() => {
       B.screen.addTri(i0, i1, i2); B.screen.addTri(i0, i2, i3);
     }
 
-    // 6. Rotating Flat-Bottom Perforated-Rubber Sports Steering Wheel + Sculpted Control Pods + Gloved Hands!
+    // 6. Upright Flat-Bottom Perforated-Rubber Sports Steering Wheel (wide open upper window for 100% clear view of speedometer!)
     const W = makeBucket();
-    const wR = 0.168;
+    const wR = 0.190;
     const segs = 24;
     for (let i = 0; i < segs; i++) {
       const a0 = (i / segs) * Math.PI * 2;
       const a1 = ((i + 1) / segs) * Math.PI * 2;
-      const p0 = [Math.cos(a0) * wR, Math.max(-wR * 0.86, Math.sin(a0) * wR), 0];
-      const p1 = [Math.cos(a1) * wR, Math.max(-wR * 0.86, Math.sin(a1) * wR), 0];
-      W.rubber.addCylinder(p0, p1, 0.0175, 0.0175, 8, false);
+      const p0 = [Math.cos(a0) * wR, Math.max(-wR * 0.84, Math.sin(a0) * wR), 0];
+      const p1 = [Math.cos(a1) * wR, Math.max(-wR * 0.84, Math.sin(a1) * wR), 0];
+      W.rubber.addCylinder(p0, p1, 0.0165, 0.0165, 8, false);
     }
-    W.taillight.addCylinder([-0.013, wR, 0], [0.013, wR, 0], 0.019, 0.019, 8, true);
-    W.carbon.addSphere(0, 0, 0.002, 0.058, 0.054, 0.028, 8, 14); // Sculpted rounded airbag hub
-    W.trim.addCylinder([0, 0, 0.024], [0, 0, 0.031], 0.024, 0.022, 12, true);
-    W.chrome.addCylinder([-wR * 0.92, 0, 0], [wR * 0.92, 0, 0], 0.014, 0.014, 8);
-    W.chrome.addCylinder([0, -0.04, 0], [0, -wR * 0.82, 0], 0.017, 0.015, 8);
+    W.taillight.addCylinder([-0.013, wR, 0], [0.013, wR, 0], 0.018, 0.018, 8, true);
+    W.carbon.addSphere(0, -0.008, 0.002, 0.052, 0.044, 0.026, 8, 14); // Compact sculpted airbag hub (sits cleanly below speedo!)
+    W.trim.addCylinder([0, -0.008, 0.022], [0, -0.008, 0.029], 0.022, 0.020, 12, true);
+    W.chrome.addCylinder([-wR * 0.92, -0.024, 0], [wR * 0.92, -0.024, 0], 0.013, 0.013, 8);
+    W.chrome.addCylinder([0, -0.044, 0], [0, -wR * 0.80, 0], 0.016, 0.014, 8);
     // Rounded thumb control pods & red M1/M2 buttons + curved shift paddles
-    W.carbon.addSphere(-0.095, 0.012, 0.012, 0.024, 0.016, 0.010, 6, 10);
-    W.carbon.addSphere( 0.095, 0.012, 0.012, 0.024, 0.016, 0.010, 6, 10);
-    W.taillight.addSphere(-0.068, 0.048, 0.012, 0.011, 0.009, 0.008, 5, 8);
-    W.taillight.addSphere( 0.068, 0.048, 0.012, 0.011, 0.009, 0.008, 5, 8);
-    W.chrome.addCylinder([-0.096, -0.005, -0.032], [-0.104, 0.082, -0.032], 0.016, 0.018, 8, true);
-    W.chrome.addCylinder([ 0.096, -0.005, -0.032], [ 0.104, 0.082, -0.032], 0.016, 0.018, 8, true);
+    W.carbon.addSphere(-0.102, -0.016, 0.012, 0.024, 0.015, 0.010, 6, 10);
+    W.carbon.addSphere( 0.102, -0.016, 0.012, 0.024, 0.015, 0.010, 6, 10);
+    W.taillight.addSphere(-0.070, 0.022, 0.012, 0.010, 0.008, 0.008, 5, 8);
+    W.taillight.addSphere( 0.070, 0.022, 0.012, 0.010, 0.008, 0.008, 5, 8);
+    W.chrome.addCylinder([-0.108, -0.020, -0.032], [-0.114, 0.058, -0.032], 0.015, 0.017, 8, true);
+    W.chrome.addCylinder([ 0.108, -0.020, -0.032], [ 0.114, 0.058, -0.032], 0.015, 0.017, 8, true);
     // Left Gloved Hand stays locked on 9 o'clock of the steering wheel!
     W.hands.addSphere(-wR, 0.005, 0.012, 0.030, 0.044, 0.032, 7, 10);
     W.handArmor.addSphere(-(wR + 0.014), 0.012, 0.016, 0.014, 0.032, 0.018, 5, 8);
@@ -2746,7 +2746,7 @@ window.TRMeshes = (() => {
       wheel: finalizeBucket(gl, W),
       shifter: finalizeBucket(gl, SH),
       rightHand: finalizeBucket(gl, RH),
-      wheelPos: [drvX, 0.855, -0.445],
+      wheelPos: [drvX, 0.888, -0.445],
       wheelR: wR,
       shifterPivot: [0.05, 0.850, -0.520],
       shifterGrip: [0.05, 0.972, -0.544],
