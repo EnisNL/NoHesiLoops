@@ -2780,10 +2780,21 @@ window.TRMeshes = (() => {
         { z: -1.04, pts: [[xLo, 0.84], [xHi, 0.84], [xHi, 0.94], [xLo, 0.94]] },
         { z: -0.56, pts: [[xLo, 0.84], [xHi, 0.84], [xHi, 0.93], [xLo, 0.93]] }
       ], true, true);
-      // Sculpted Door Armrest, Chrome Door Pull & Lower Speaker Grille
-      B.rubber.addCylinder([s * (hw * 0.81), 0.67, -0.58], [s * (hw * 0.81), 0.66, 0.22], 0.048, 0.048, 10, true);
-      B.chrome.addCylinder([s * (hw * 0.82), 0.78, -0.44], [s * (hw * 0.82), 0.78, -0.31], 0.012, 0.012, 8, true);
-      B.chrome.addCylinder([s * (hw * 0.835), 0.52, -0.60], [s * (hw * 0.815), 0.52, -0.60], 0.068, 0.068, 14, true);
+      // Sculpted Multi-Contour Door Armrest, Window-Switch Panel, Chrome Door Pull & Burmester Speaker Grille!
+      B.rubber.addCylinder([s * (hw * 0.80), 0.67, -0.62], [s * (hw * 0.80), 0.66, 0.28], 0.052, 0.052, 12, true);
+      B.carbon.addCylinder([s * (hw * 0.78), 0.70, -0.58], [s * (hw * 0.78), 0.69, -0.22], 0.022, 0.022, 10, true); // Diagonal grab handle
+      B.chrome.addCylinder([s * (hw * 0.82), 0.79, -0.46], [s * (hw * 0.82), 0.79, -0.30], 0.013, 0.013, 10, true); // Brushed alloy door release pull
+      if (s < 0) {
+        // Driver-side backlit window & mirror control switches!
+        for (let sw = 0; sw < 4; sw++) {
+          B.chrome.addBox(s * (hw * 0.79), 0.715, -0.50 + sw * 0.032, 0.022, 0.010, 0.018, 0.002);
+          B.led.addBox(   s * (hw * 0.78), 0.720, -0.50 + sw * 0.032, 0.010, 0.003, 0.008, 0.001);
+        }
+      }
+      // Burmester / B&O Circular Metallic Speaker Grille + Chrome Ring + A-Pillar Tweeter Pod!
+      B.chrome.addCylinder([s * (hw * 0.838), 0.52, -0.60], [s * (hw * 0.816), 0.52, -0.60], 0.074, 0.074, 18, true);
+      B.carbon.addCylinder([s * (hw * 0.818), 0.52, -0.60], [s * (hw * 0.810), 0.52, -0.60], 0.060, 0.060, 16, true);
+      B.chrome.addSphere(s * (hw * 0.82), 0.96, -0.82, 0.022, 0.022, 0.022, 8, 10); // A-pillar tweeter pod!
       // B-Pillar behind the seats so wide FOV never peeks out rear side gaps
       B.carbon.addCylinder([s * (hw * 0.86), 0.86, 0.44], [s * (hw * 0.70), spec.roofH - 0.03, 0.42], 0.055, 0.048, 10, true);
 
@@ -2841,22 +2852,42 @@ window.TRMeshes = (() => {
       { z: -0.76, pts: [[-hw * 0.88, 0.70], [hw * 0.88, 0.70], [hw * 0.86, 0.92], [0.16, 0.93], [drvX + 0.22, 1.03], [drvX - 0.22, 1.03], [-hw * 0.86, 0.91]] },
       { z: -0.63, pts: [[-hw * 0.84, 0.74], [hw * 0.84, 0.74], [hw * 0.82, 0.88], [0.16, 0.88], [drvX + 0.20, 0.88], [drvX - 0.20, 0.88], [-hw * 0.82, 0.88]] }
     ], true, true);
-    // Sleek Driver Gauge Cluster Sun-Visor Hood (arches cleanly OVER the speedometer at y=1.052, never blocking it!)
-    B.carbon.addCylinder([drvX - 0.19, 1.052, -0.66], [drvX + 0.19, 1.052, -0.66], 0.022, 0.022, 10, true);
-    // Rounded Infotainment / Radio Floating Housing (ends at z=-0.635, cleanly behind the radio display!)
+    // Sleek Curved Driver Gauge Cluster Binnacle Hood + Brushed Chrome Speedometer Bezel!
+    for (let k = 0; k < 10; k++) {
+      const a0 = Math.PI * (k / 10), a1 = Math.PI * ((k + 1) / 10);
+      const rx = 0.20, ry = 0.055;
+      B.carbon.addCylinder(
+        [drvX - Math.cos(a0) * rx, 1.005 + Math.sin(a0) * ry, -0.655],
+        [drvX - Math.cos(a1) * rx, 1.005 + Math.sin(a1) * ry, -0.655],
+        0.024, 0.024, 10, false
+      );
+      B.chrome.addCylinder(
+        [drvX - Math.cos(a0) * (rx - 0.012), 1.002 + Math.sin(a0) * (ry - 0.008), -0.625],
+        [drvX - Math.cos(a1) * (rx - 0.012), 1.002 + Math.sin(a1) * (ry - 0.008), -0.625],
+        0.006, 0.006, 8, false
+      );
+    }
+    // Rounded Infotainment / Radio Floating Housing + Brushed Chrome Screen Bezel!
     B.carbon.addSmoothLoft([
       { z: -0.685, pts: [[-0.015, 0.885], [0.335, 0.885], [0.335, 1.045], [-0.015, 1.045]] },
       { z: -0.635, pts: [[-0.008, 0.892], [0.328, 0.892], [0.328, 1.038], [-0.008, 1.038]] }
     ], true, true);
+    B.chrome.addCylinder([-0.008, 1.038, -0.624], [0.328, 1.038, -0.612], 0.005, 0.005, 8, true);
+    B.chrome.addCylinder([-0.008, 0.892, -0.624], [0.328, 0.892, -0.612], 0.005, 0.005, 8, true);
     B.trim.addCylinder([-hw * 0.78, 0.875, -0.618], [hw * 0.78, 0.875, -0.618], 0.012, 0.012, 8, true);
     B.led.addCylinder( [-hw * 0.77, 0.860, -0.612], [hw * 0.77, 0.860, -0.612], 0.006, 0.006, 6, true);
 
-    // 4 Circular Mercedes/Audi-Style Chrome Turbine AC Air Vents (cylindrical rings + center spinner hub!)
-    const ventPositions = [[-0.72, 0.895, 0.036], [0.06, 0.845, 0.030], [0.24, 0.845, 0.030], [0.68, 0.895, 0.036]];
+    // 4 Mercedes/AMG Jet-Turbine AC Air Vents (Outer Knurled Chrome Ring + 6 Individual Angled Turbine Blades + Ambient LED Ring!)
+    const ventPositions = [[-0.72, 0.895, 0.038], [0.06, 0.845, 0.032], [0.24, 0.845, 0.032], [0.68, 0.895, 0.038]];
     for (const [vx, vy, vr] of ventPositions) {
-      B.chrome.addCylinder([vx, vy, -0.578], [vx, vy, -0.552], vr, vr * 0.96, 14, true);
-      B.carbon.addCylinder([vx, vy, -0.554], [vx, vy, -0.546], vr * 0.78, vr * 0.78, 12, true);
-      B.chrome.addSphere(vx, vy, -0.546, vr * 0.28, vr * 0.28, 0.012, 6, 8); // Center turbine nozzle cone
+      B.chrome.addCylinder([vx, vy, -0.580], [vx, vy, -0.550], vr, vr * 0.96, 18, true);
+      B.carbon.addCylinder([vx, vy, -0.554], [vx, vy, -0.546], vr * 0.82, vr * 0.82, 16, true);
+      B.led.addCylinder(   [vx, vy, -0.550], [vx, vy, -0.545], vr * 0.85, vr * 0.85, 14, false);
+      B.chrome.addSphere(vx, vy, -0.544, vr * 0.28, vr * 0.28, 0.012, 6, 10);
+      for (let b = 0; b < 6; b++) {
+        const ang = (b / 6) * Math.PI * 2;
+        B.chrome.addCylinder([vx, vy, -0.548], [vx + Math.cos(ang) * vr * 0.76, vy + Math.sin(ang) * vr * 0.76, -0.546], 0.0035, 0.0035, 6, true);
+      }
     }
 
     // 4. Sculpted Curved Center Console Tunnel (sealed all the way down into the floor pan & back into padded armrest!), Knurled Dials, Red Start/Stop Button & Shifter!
@@ -2915,39 +2946,96 @@ window.TRMeshes = (() => {
       B.screen.addTri(i0, i1, i2); B.screen.addTri(i0, i2, i3);
     }
 
-    // 6. Upright Flat-Bottom Perforated-Rubber Sports Steering Wheel (wide open upper window for 100% clear view of speedometer!)
+    // 6. ULTRA-SMOOTH 48-SEGMENT ERGONOMIC MOTORSPORT STEERING WHEEL (True Continuous Sculpted Torus — ZERO Cubes/Gaps!)
     const W = makeBucket();
     const wR = 0.190;
-    const segs = 24;
-    for (let i = 0; i < segs; i++) {
-      const a0 = (i / segs) * Math.PI * 2;
-      const a1 = ((i + 1) / segs) * Math.PI * 2;
-      const p0 = [Math.cos(a0) * wR, Math.max(-wR * 0.84, Math.sin(a0) * wR), 0];
-      const p1 = [Math.cos(a1) * wR, Math.max(-wR * 0.84, Math.sin(a1) * wR), 0];
-      W.rubber.addCylinder(p0, p1, 0.0165, 0.0165, 8, false);
+    const wSegs = 48, tubeSegs = 12;
+    const ringPts = [];
+    for (let i = 0; i < wSegs; i++) {
+      const a = (i / wSegs) * Math.PI * 2;
+      const cx = Math.cos(a) * wR;
+      const cy = Math.max(-wR * 0.84, Math.sin(a) * wR);
+      // Ergonomic sculpted 10-and-2 thumb bolsters (smoothly thicker at 9:30–10:30 & 1:30–2:30!)
+      const bL = Math.exp(-Math.pow(a - Math.PI * 0.82, 2) * 14.0);
+      const bR = Math.exp(-Math.pow(a - Math.PI * 0.18, 2) * 14.0);
+      const rTube = 0.0168 + (bL + bR) * 0.0048;
+      ringPts.push({ x: cx, y: cy, a, r: rTube });
     }
-    W.taillight.addCylinder([-0.013, wR, 0], [0.013, wR, 0], 0.018, 0.018, 8, true);
-    W.carbon.addSphere(0, -0.008, 0.002, 0.052, 0.044, 0.026, 8, 14); // Compact sculpted airbag hub (sits cleanly below speedo!)
-    W.trim.addCylinder([0, -0.008, 0.022], [0, -0.008, 0.029], 0.022, 0.020, 12, true);
-    W.chrome.addCylinder([-wR * 0.92, -0.024, 0], [wR * 0.92, -0.024, 0], 0.013, 0.013, 8);
-    W.chrome.addCylinder([0, -0.044, 0], [0, -wR * 0.80, 0], 0.016, 0.014, 8);
-    // Rounded thumb control pods & red M1/M2 buttons + curved shift paddles
-    W.carbon.addSphere(-0.102, -0.016, 0.012, 0.024, 0.015, 0.010, 6, 10);
-    W.carbon.addSphere( 0.102, -0.016, 0.012, 0.024, 0.015, 0.010, 6, 10);
-    W.taillight.addSphere(-0.070, 0.022, 0.012, 0.010, 0.008, 0.008, 5, 8);
-    W.taillight.addSphere( 0.070, 0.022, 0.012, 0.010, 0.008, 0.008, 5, 8);
-    W.chrome.addCylinder([-0.108, -0.020, -0.032], [-0.114, 0.058, -0.032], 0.015, 0.017, 8, true);
-    W.chrome.addCylinder([ 0.108, -0.020, -0.032], [ 0.114, 0.058, -0.032], 0.015, 0.017, 8, true);
-    // Left Gloved Hand stays locked on 9 o'clock of the steering wheel!
-    W.hands.addSphere(-wR, 0.005, 0.012, 0.030, 0.044, 0.032, 7, 10);
-    W.handArmor.addSphere(-(wR + 0.014), 0.012, 0.016, 0.014, 0.032, 0.018, 5, 8);
-    W.hands.addCylinder([-(wR + 0.008), -0.025, 0.035], [-(wR + 0.065), -0.14, 0.24], 0.034, 0.042, 10);
+    // Build continuous smooth torus rings split into Gloss Carbon (top/bottom) + Perforated Leather/Alcantara (side grips) + Red 12-o'clock Stripe!
+    for (let i = 0; i < wSegs; i++) {
+      const p0 = ringPts[i], p1 = ringPts[(i + 1) % wSegs];
+      const pPrev = ringPts[(i + wSegs - 1) % wSegs], pNext = ringPts[(i + 2) % wSegs];
+      const tx0 = p1.x - pPrev.x, ty0 = p1.y - pPrev.y, tl0 = Math.hypot(tx0, ty0) || 1;
+      const tx1 = pNext.x - p0.x, ty1 = pNext.y - p0.y, tl1 = Math.hypot(tx1, ty1) || 1;
+      const rx0 = ty0 / tl0, ry0 = -tx0 / tl0; // Outward radial normal in XY plane
+      const rx1 = ty1 / tl1, ry1 = -tx1 / tl1;
+      const midA = p0.a;
+      const isTopStripe = Math.abs(midA - Math.PI * 0.5) < 0.085;
+      const isCarbonArch = (midA > Math.PI * 0.30 && midA < Math.PI * 0.70) || (midA > Math.PI * 1.28 && midA < Math.PI * 1.72);
+      const dst = isTopStripe ? W.taillight : (isCarbonArch ? W.carbon : W.rubber);
+      const base = dst.pos.length / 3;
+      for (let k = 0; k <= tubeSegs; k++) {
+        const th = (k / tubeSegs) * Math.PI * 2;
+        const ct = Math.cos(th), st = Math.sin(th);
+        const nx0 = rx0 * ct, ny0 = ry0 * ct, nz0 = st;
+        const nx1 = rx1 * ct, ny1 = ry1 * ct, nz1 = st;
+        dst.pushVert(p0.x + nx0 * p0.r, p0.y + ny0 * p0.r, nz0 * p0.r * 1.08, nx0, ny0, nz0, i / wSegs, k / tubeSegs);
+        dst.pushVert(p1.x + nx1 * p1.r, p1.y + ny1 * p1.r, nz1 * p1.r * 1.08, nx1, ny1, nz1, (i + 1) / wSegs, k / tubeSegs);
+      }
+      for (let k = 0; k < tubeSegs; k++) {
+        const a0 = base + k * 2, a1 = a0 + 1, a2 = a0 + 2, a3 = a0 + 3;
+        dst.addTri(a0, a1, a3); dst.addTri(a0, a3, a2);
+      }
+    }
+    // Sculpted Ergonomic Airbag Center Boss + Chrome Emblem Ring + 3 Contoured Aluminum/Carbon Spokes!
+    W.carbon.addSphere(0, -0.010, 0.004, 0.054, 0.044, 0.028, 12, 18);
+    W.chrome.addCylinder([0, -0.010, 0.024], [0, -0.010, 0.032], 0.025, 0.024, 18, true);
+    W.trim.addCylinder(  [0, -0.010, 0.028], [0, -0.010, 0.034], 0.019, 0.018, 16, true);
+    // Tapered Sculpted Left, Right & Split-Bottom Motorsport Spokes
+    W.chrome.addCylinder([-0.044, -0.022, 0.002], [-wR * 0.94, -0.024, 0.0], 0.018, 0.012, 12, true);
+    W.chrome.addCylinder([ 0.044, -0.022, 0.002], [ wR * 0.94, -0.024, 0.0], 0.018, 0.012, 12, true);
+    W.carbon.addCylinder([-0.020, -0.044, 0.002], [-0.016, -wR * 0.82, 0.0], 0.012, 0.010, 10, true);
+    W.carbon.addCylinder([ 0.020, -0.044, 0.002], [ 0.016, -wR * 0.82, 0.0], 0.012, 0.010, 10, true);
+    W.chrome.addCylinder([ 0.0,   -wR * 0.78, 0.006], [ 0.0, -wR * 0.83, 0.006], 0.018, 0.018, 10, true);
+    // Multifunction Rotary Scroll Wheels, Red M1/M2 Drive-Mode Buttons & Billet Aluminum Shift Paddles!
+    for (const s of [-1, 1]) {
+      W.carbon.addSphere(s * 0.104, -0.016, 0.014, 0.024, 0.016, 0.011, 8, 12);
+      W.chrome.addCylinder([s * 0.095, -0.016, 0.022], [s * 0.112, -0.016, 0.022], 0.006, 0.006, 10, true);
+      W.taillight.addSphere(s * 0.072, 0.020, 0.013, 0.010, 0.009, 0.008, 6, 10);
+      W.chrome.addCylinder([s * 0.112, -0.022, -0.032], [s * 0.120, 0.062, -0.034], 0.016, 0.018, 10, true);
+    }
 
-    // Articulated Right Gloved Hand & Forearm (origin at palm grip [0,0,0] — smoothly reaches from 3 o'clock to gear shifter on every shift!)
+    // 7. REAL 3D BLENDER/MIXAMO 5-FINGER ARTICULATED GLOVED RACING HANDS & FOREARMS (window.TRCockpitHands!)
+    function decodeHandInto(src, dst, ox, oy, oz) {
+      if (!src) return;
+      const pBytes = decodeB64(src.p), nBytes = decodeB64(src.n), iBytes = decodeB64(src.i);
+      const p = new Int16Array(pBytes.buffer, pBytes.byteOffset, pBytes.byteLength >> 1);
+      const n = new Int8Array(nBytes.buffer, nBytes.byteOffset, nBytes.byteLength);
+      const idx = src.i32 ? new Uint32Array(iBytes.buffer, iBytes.byteOffset, iBytes.byteLength >> 2)
+                          : new Uint16Array(iBytes.buffer, iBytes.byteOffset, iBytes.byteLength >> 1);
+      const base = dst.pos.length / 3;
+      const vCount = (p.length / 3) | 0;
+      for (let v = 0; v < vCount; v++) {
+        const px = p[v * 3] * 0.001 + ox, py = p[v * 3 + 1] * 0.001 + oy, pz = p[v * 3 + 2] * 0.001 + oz;
+        dst.pushVert(px, py, pz, n[v * 3] / 127, n[v * 3 + 1] / 127, n[v * 3 + 2] / 127, px * 2.0 + 0.5, pz * 2.0 + 0.5);
+      }
+      for (let t = 0; t < idx.length; t++) dst.idx.push(base + idx[t]);
+    }
+
     const RH = makeBucket();
-    RH.hands.addSphere(0, 0.005, 0.012, 0.030, 0.044, 0.032, 7, 10);
-    RH.handArmor.addSphere(0.014, 0.012, 0.016, 0.014, 0.032, 0.018, 5, 8);
-    RH.hands.addCylinder([0.008, -0.025, 0.035], [0.065, -0.14, 0.24], 0.034, 0.042, 10);
+    if (window.TRCockpitHands && window.TRCockpitHands.left_glove) {
+      decodeHandInto(window.TRCockpitHands.left_glove,  W.hands,      -wR, 0.0, 0.0);
+      decodeHandInto(window.TRCockpitHands.left_armor,  W.handArmor,  -wR, 0.0, 0.0);
+      decodeHandInto(window.TRCockpitHands.right_glove, RH.hands,      0.0, 0.0, 0.0);
+      decodeHandInto(window.TRCockpitHands.right_armor, RH.handArmor,  0.0, 0.0, 0.0);
+    } else {
+      W.hands.addSphere(-wR, 0.005, 0.012, 0.030, 0.044, 0.032, 7, 10);
+      W.handArmor.addSphere(-(wR + 0.014), 0.012, 0.016, 0.014, 0.032, 0.018, 5, 8);
+      W.hands.addCylinder([-(wR + 0.008), -0.025, 0.035], [-(wR + 0.065), -0.14, 0.24], 0.034, 0.042, 10);
+      RH.hands.addSphere(0, 0.005, 0.012, 0.030, 0.044, 0.032, 7, 10);
+      RH.handArmor.addSphere(0.014, 0.012, 0.016, 0.014, 0.032, 0.018, 5, 8);
+      RH.hands.addCylinder([0.008, -0.025, 0.035], [0.065, -0.14, 0.24], 0.034, 0.042, 10);
+    }
 
     return {
       body: finalizeBucket(gl, B),
