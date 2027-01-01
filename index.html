@@ -423,6 +423,31 @@
     }
     .mp-hud-row.me { border-color: rgba(232,168,87,0.55); background: rgba(232,168,87,0.14); }
     .mp-hud-row.out { opacity: 0.5; text-decoration: line-through; }
+    /* Cinematic Premium Loading Screen Badges & Speed-Streak Accent */
+    #loading-screen {
+      background:
+        radial-gradient(ellipse at 50% 38%, rgba(232,168,87,0.14) 0%, rgba(10,14,24,0.92) 56%, #05070b 100%),
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.015) 0 1px, transparent 1px 48px);
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .load-pills {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+      margin-top: 14px; max-width: 480px;
+    }
+    .load-pill {
+      font-size: 9px; font-weight: 800; letter-spacing: 0.18em;
+      padding: 5px 10px; border-radius: 999px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.10);
+      color: var(--muted); transition: all 0.25s ease;
+    }
+    .load-pill.lit {
+      border-color: rgba(232,168,87,0.55); color: var(--gold);
+      background: rgba(232,168,87,0.12); box-shadow: 0 0 18px rgba(232,168,87,0.18);
+    }
+    .load-tip {
+      margin-top: 18px; font-size: 11px; color: var(--muted); letter-spacing: 0.06em;
+      text-align: center; opacity: 0.85;
+    }
   </style>
 </head>
 <body>
@@ -453,6 +478,14 @@
           <span id="load-status">Initializing WebGL2 PBR Engine...</span>
           <span id="load-pct" class="mono">0%</span>
         </div>
+        <div class="load-pills mono">
+          <span id="lp-1" class="load-pill lit">WEBGL2 PBR</span>
+          <span id="lp-2" class="load-pill">REAL 3D FLEET</span>
+          <span id="lp-3" class="load-pill">RIGGED RIDER</span>
+          <span id="lp-4" class="load-pill">PLANAR WET ROAD</span>
+          <span id="lp-5" class="load-pill">ONLINE P2P</span>
+        </div>
+        <div class="load-tip">PRO TIP: Razor-close passes trigger a Slipstream Surge &amp; Combo Multiplier · Press C to switch Camera</div>
       </div>
     </div>
 
@@ -848,6 +881,7 @@
   <script src="shaders.js"></script>
   <script src="audio.js"></script>
   <script src="car-models.js"></script>
+  <script src="rider-model.js"></script>
   <script src="meshes.js"></script>
   <script src="multiplayer.js"></script>
   <script src="game.js"></script>
@@ -1450,6 +1484,10 @@
       loadStatus.textContent = msg;
       loadPct.textContent = `${pct}%`;
       loadFill.style.width = `${pct}%`;
+      if (pct >= 25) $('lp-2').classList.add('lit');
+      if (pct >= 45) $('lp-3').classList.add('lit');
+      if (pct >= 70) $('lp-4').classList.add('lit');
+      if (pct >= 92) $('lp-5').classList.add('lit');
     }).then(() => {
       engine.finishLoading();
       setTimeout(() => {
