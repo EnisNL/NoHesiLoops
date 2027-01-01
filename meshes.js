@@ -1296,8 +1296,47 @@ window.TRMeshes = (() => {
     return finalizeBucket(gl, B);
   }
 
-  // ---------------- High-Speed Black & White Police Pursuit Interceptor (with Flashing Red/Blue Lightbar & Push-Bar!) ----------------
+  // ---------------- High-Speed Autobahn Police Pursuit Interceptor (Real 3D Sport Saloon + Push-Bar + Red/Blue Lightbar!) ----------------
   function buildPoliceCar(gl) {
+    if (window.TRCarModels && window.TRCarModels['affalterbach-m5cs']) {
+      const packed = window.TRCarModels['affalterbach-m5cs'];
+      const B = makeBucket();
+      const buckets = packed.b;
+      let trueFrontZ = packed.w[0], trueRearZ = packed.w[1], trueWheelY = packed.w[2], trueWheelX = packed.w[3];
+      for (const key of Object.keys(buckets)) {
+        if (key === 'wheelRubber' || key === 'wheelRim') continue;
+        const target = B[key];
+        if (!target) continue;
+        const src = buckets[key];
+        const pBytes = decodeB64(src.p), nBytes = decodeB64(src.n), iBytes = decodeB64(src.i);
+        const p = new Int16Array(pBytes.buffer, pBytes.byteOffset, pBytes.byteLength >> 1);
+        const n = new Int8Array(nBytes.buffer, nBytes.byteOffset, nBytes.byteLength);
+        const idx = src.i32 ? new Uint32Array(iBytes.buffer, iBytes.byteOffset, iBytes.byteLength >> 2)
+                            : new Uint16Array(iBytes.buffer, iBytes.byteOffset, iBytes.byteLength >> 1);
+        const vCount = (p.length / 3) | 0;
+        for (let v = 0; v < vCount; v++) {
+          const px = p[v * 3] * 0.001, py = p[v * 3 + 1] * 0.001, pz = p[v * 3 + 2] * 0.001;
+          target.pushVert(px, py, pz, n[v * 3] / 127, n[v * 3 + 1] / 127, n[v * 3 + 2] / 127, px * 0.5 + 0.5, pz * 0.5 + 0.5);
+        }
+        for (let t = 0; t < idx.length; t++) target.idx.push(idx[t]);
+      }
+      // Heavy Steel Front Push-Bar / Ram Bumper + Roof Lightbar + Blazing Red/Blue Strobes + Twin Whip Antennas!
+      B.carbon.addBox(-0.44, 0.52, -2.38, 0.07, 0.48, 0.14, 0.015);
+      B.carbon.addBox( 0.44, 0.52, -2.38, 0.07, 0.48, 0.14, 0.015);
+      B.carbon.addBox(0, 0.68, -2.40, 1.02, 0.065, 0.08, 0.01);
+      B.carbon.addBox(0, 0.40, -2.40, 1.02, 0.07, 0.09, 0.01);
+      B.carbon.addBox(0, 1.38, 0.06, 1.12, 0.045, 0.24, 0.012);
+      B.chrome.addCylinder([-0.30, 1.34, 0.78], [-0.34, 1.84, 0.84], 0.008, 0.005, 6);
+      B.chrome.addCylinder([ 0.30, 1.34, 0.78], [ 0.34, 1.84, 0.84], 0.008, 0.005, 6);
+      B.policeRed.addBox(-0.29, 1.44, 0.06, 0.52, 0.10, 0.20, 0.02);
+      B.policeRed.addBox(-0.22, 0.68, -2.44, 0.18, 0.065, 0.04, 0.01);
+      B.policeRed.addBox(-0.26, 1.18,  1.24, 0.28, 0.045, 0.04, 0.006);
+      B.policeBlue.addBox(0.29, 1.44, 0.06, 0.52, 0.10, 0.20, 0.02);
+      B.policeBlue.addBox(0.22, 0.68, -2.44, 0.18, 0.065, 0.04, 0.01);
+      B.policeBlue.addBox(0.26, 1.18,  1.24, 0.28, 0.045, 0.04, 0.006);
+      addVehicleWheels(B, Math.max(0.76, trueWheelX), Math.max(0.30, trueWheelY), 0.27, [trueFrontZ, trueRearZ], false, true);
+      return finalizeBucket(gl, B);
+    }
     const B = makeBucket();
     // Sleek aggressive rounded pursuit interceptor body (obsidian black clearcoat)
     B.paint.addSmoothLoft([
@@ -1590,6 +1629,12 @@ window.TRMeshes = (() => {
         // Road-side storm drainage grates embedded along gutters
         metal.addBox(s * (curbW - 0.18), 0.015, pz - 2.0, 0.32, 0.02, 0.95, 0.004);
       }
+    }
+
+    // Wall-mounted Metallic Highway W-Beam Crash Guardrails + Overhead Conduit Trays (0 extra draw calls!)
+    for (const s of [-1, 1]) {
+      metal.addBox(s * (curbW + 0.06), 0.72, -9.0, 0.08, 0.28, segLen, 0.012);
+      metal.addBox(s * (halfW - 0.18), 3.65, -9.0, 0.18, 0.10, segLen, 0.01);
     }
 
     // Wall-mounted CCTV Speed Enforcement Camera with tiny glowing red recording LED!
@@ -2229,6 +2274,42 @@ window.TRMeshes = (() => {
     // Racing crown graphic stripe + top intake scoops + neck gasket
     H.accent.addBox(0, 0.252, 0.012, 0.028, 0.012, 0.165, 0.004);
     H.suit.addCylinder([0, 0.036, 0.008], [0, 0.058, 0.008], 0.098, 0.102, 14, true);
+
+    // If our real Blender/Mixamo 48K-tri Rigged Motorcyclist (window.TRRiderModel) is loaded, replace procedural body with it!
+    if (window.TRRiderModel && window.TRRiderModel.b) {
+      const rm = window.TRRiderModel;
+      const RL = makeRiderBucket();
+      const RU = makeRiderBucket();
+      const mapDst = {
+        lower_suit: RL.suit, lower_armor: RL.armor, lower_boots: RL.boots,
+        upper_suit: RU.suit, upper_armor: RU.armor
+      };
+      for (const k of Object.keys(mapDst)) {
+        const src = rm.b[k];
+        if (!src) continue;
+        const dst = mapDst[k];
+        const pBytes = decodeB64(src.p), nBytes = decodeB64(src.n), iBytes = decodeB64(src.i);
+        const p = new Int16Array(pBytes.buffer, pBytes.byteOffset, pBytes.byteLength >> 1);
+        const n = new Int8Array(nBytes.buffer, nBytes.byteOffset, nBytes.byteLength);
+        const idx = src.i32 ? new Uint32Array(iBytes.buffer, iBytes.byteOffset, iBytes.byteLength >> 2)
+                            : new Uint16Array(iBytes.buffer, iBytes.byteOffset, iBytes.byteLength >> 1);
+        const vCount = (p.length / 3) | 0;
+        for (let v = 0; v < vCount; v++) {
+          const px = p[v * 3] * 0.001, py = p[v * 3 + 1] * 0.001, pz = p[v * 3 + 2] * 0.001;
+          dst.pushVert(px, py, pz, n[v * 3] / 127, n[v * 3 + 1] / 127, n[v * 3 + 2] / 127, px * 0.5 + 0.5, pz * 0.5 + 0.5);
+        }
+        for (let t = 0; t < idx.length; t++) dst.idx.push(idx[t]);
+      }
+      return {
+        lower: fin(RL),
+        upper: fin(RU),
+        head: fin(H),
+        hipPivotY: rm.hipPivotY,
+        hipPivotZ: rm.hipPivotZ,
+        neckPivotY: rm.neckPivotY,
+        neckPivotZ: rm.neckPivotZ
+      };
+    }
 
     return {
       lower: fin(L),
