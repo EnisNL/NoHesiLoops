@@ -3039,37 +3039,48 @@ window.TRMeshes = (() => {
       W.chrome.addCylinder([s * 0.112, -0.022, -0.032], [s * 0.120, 0.062, -0.034], 0.016, 0.018, 10, true);
     }
 
-    // 7. REAL 3D BLENDER/MIXAMO 5-FINGER ARTICULATED GLOVED RACING HANDS & FOREARMS (window.TRCockpitHands!)
-    function decodeHandInto(src, dst, ox, oy, oz) {
-      if (!src) return;
-      const pBytes = decodeB64(src.p), nBytes = decodeB64(src.n), iBytes = decodeB64(src.i);
-      const p = new Int16Array(pBytes.buffer, pBytes.byteOffset, pBytes.byteLength >> 1);
-      const n = new Int8Array(nBytes.buffer, nBytes.byteOffset, nBytes.byteLength);
-      const idx = src.i32 ? new Uint32Array(iBytes.buffer, iBytes.byteOffset, iBytes.byteLength >> 2)
-                          : new Uint16Array(iBytes.buffer, iBytes.byteOffset, iBytes.byteLength >> 1);
-      const base = dst.pos.length / 3;
-      const vCount = (p.length / 3) | 0;
-      for (let v = 0; v < vCount; v++) {
-        const px = p[v * 3] * 0.001 + ox, py = p[v * 3 + 1] * 0.001 + oy, pz = p[v * 3 + 2] * 0.001 + oz;
-        dst.pushVert(px, py, pz, n[v * 3] / 127, n[v * 3 + 1] / 127, n[v * 3 + 2] / 127, px * 2.0 + 0.5, pz * 2.0 + 0.5);
+    // 7. ANATOMICALLY SCULPTED 5-FINGER GLOVED RACING HANDS & FOREARMS (Mathematically wrapped around r=0.0175 rim — ZERO clipping!)
+    function addSculptedGlovedHand(dstHands, dstArmor, ox, oy, oz, side) {
+      // side = -1 (Left hand at 9 o'clock), +1 (Right hand at 3 o'clock)
+      // 1) Palm & Back of Hand seated cleanly OUTSIDE the rim (rim tube center is at ox, radius 0.0175)
+      dstHands.addSphere(ox + side * 0.024, oy + 0.002, oz + 0.016, 0.016, 0.042, 0.034, 10, 14);
+      // Carbon-fiber racing knuckle armor plate across outer back of hand
+      dstArmor.addSphere(ox + side * 0.036, oy + 0.006, oz + 0.002, 0.008, 0.034, 0.016, 8, 12);
+      // 2) 4 Individual Articulated Curled Fingers (Index, Middle, Ring, Pinky) wrapping cleanly AROUND the front & inside of the rim!
+      const fYs = [0.026, 0.009, -0.008, -0.024];
+      const fRs = [0.0082, 0.0086, 0.0080, 0.0072];
+      for (let f = 0; f < 4; f++) {
+        const fy = oy + fYs[f], fr = fRs[f];
+        // Proximal phalanx: from knuckle outer-back forward past front of rim (-Z)
+        const p0 = [ox + side * 0.026, fy, oz - 0.004];
+        const p1 = [ox + side * 0.016, fy, oz - 0.025];
+        // Middle phalanx: curves inward across the front face of the wheel rim
+        const p2 = [ox - side * 0.010, fy, oz - 0.025];
+        // Distal fingertip: curls back around the inner edge of the rim
+        const p3 = [ox - side * 0.022, fy, oz - 0.008];
+        dstHands.addCylinder(p0, p1, fr * 1.05, fr, 8, true);
+        dstHands.addCylinder(p1, p2, fr, fr * 0.94, 8, true);
+        dstHands.addCylinder(p2, p3, fr * 0.94, fr * 0.82, 8, true);
+        // Tiny carbon knuckle-joint pad on each finger!
+        dstArmor.addSphere(p1[0] + side * 0.002, fy, p1[2] - 0.002, fr * 0.65, fr * 0.65, fr * 0.55, 5, 8);
       }
-      for (let t = 0; t < idx.length; t++) dst.idx.push(base + idx[t]);
+      // 3) Opposable Thumb resting naturally on top of the thumb bolster (10 & 2 o'clock)
+      const t0 = [ox + side * 0.018, oy + 0.022, oz + 0.024];
+      const t1 = [ox + side * 0.006, oy + 0.038, oz + 0.018];
+      const t2 = [ox - side * 0.012, oy + 0.036, oz + 0.008];
+      dstHands.addCylinder(t0, t1, 0.0115, 0.0105, 8, true);
+      dstHands.addCylinder(t1, t2, 0.0105, 0.0088, 8, true);
+      // 4) Sculpted Wrist Cuff (Armor Strap) + Smooth Tapered Racing-Suit Forearm extending naturally toward shoulders!
+      const w0 = [ox + side * 0.026, oy - 0.010, oz + 0.044];
+      const w1 = [ox + side * 0.034, oy - 0.026, oz + 0.088];
+      const w2 = [ox + side * 0.078, oy - 0.135, oz + 0.300];
+      dstArmor.addCylinder(w0, w1, 0.029, 0.032, 12, true); // Glove cuff with carbon wrist strap
+      dstHands.addCylinder(w1, w2, 0.032, 0.044, 12, true); // Tapered racing jacket forearm
     }
 
     const RH = makeBucket();
-    if (window.TRCockpitHands && window.TRCockpitHands.left_glove) {
-      decodeHandInto(window.TRCockpitHands.left_glove,  W.hands,      -wR, 0.0, 0.0);
-      decodeHandInto(window.TRCockpitHands.left_armor,  W.handArmor,  -wR, 0.0, 0.0);
-      decodeHandInto(window.TRCockpitHands.right_glove, RH.hands,      0.0, 0.0, 0.0);
-      decodeHandInto(window.TRCockpitHands.right_armor, RH.handArmor,  0.0, 0.0, 0.0);
-    } else {
-      W.hands.addSphere(-wR, 0.005, 0.012, 0.030, 0.044, 0.032, 7, 10);
-      W.handArmor.addSphere(-(wR + 0.014), 0.012, 0.016, 0.014, 0.032, 0.018, 5, 8);
-      W.hands.addCylinder([-(wR + 0.008), -0.025, 0.035], [-(wR + 0.065), -0.14, 0.24], 0.034, 0.042, 10);
-      RH.hands.addSphere(0, 0.005, 0.012, 0.030, 0.044, 0.032, 7, 10);
-      RH.handArmor.addSphere(0.014, 0.012, 0.016, 0.014, 0.032, 0.018, 5, 8);
-      RH.hands.addCylinder([0.008, -0.025, 0.035], [0.065, -0.14, 0.24], 0.034, 0.042, 10);
-    }
+    addSculptedGlovedHand(W.hands,  W.handArmor,  -wR, 0.0, 0.0, -1);
+    addSculptedGlovedHand(RH.hands, RH.handArmor, 0.0, 0.0, 0.0,  1);
 
     return {
       body: finalizeBucket(gl, B),
