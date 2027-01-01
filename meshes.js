@@ -2798,16 +2798,43 @@ window.TRMeshes = (() => {
       // B-Pillar behind the seats so wide FOV never peeks out rear side gaps
       B.carbon.addCylinder([s * (hw * 0.86), 0.86, 0.44], [s * (hw * 0.70), spec.roofH - 0.03, 0.42], 0.055, 0.048, 10, true);
 
-      // Aerodynamic Teardrop Exterior Side Mirrors (angled toward driver, with LIVE 3D rear-camera mirror glass!)
-      B.paint.addCylinder([s * (hw - 0.02), 0.97, -0.60], [s * (hw + 0.07), 1.02, -0.58], 0.016, 0.020, 8);
-      B.paint.addSphere(s * (hw + 0.10), 1.025, -0.58, 0.095, 0.052, 0.064, 7, 12);
+      // Sleek Sculpted Aerodynamic Wing Mirrors (Flush Sail Mount + Tapered Stalk + Curved Painted Housing + Recessed Carbon Bezel + Live 3D Mirror Glass!)
+      const mBaseX = s * (hw * 0.88);
+      const mOutX  = s * (hw + 0.13);
+      const mY     = 0.975;
+      const mZ     = -0.60;
+      // Flush black sail-panel mount + sculpted aero arm
+      const sbLo = Math.min(mBaseX - s * 0.01, mBaseX + s * 0.04);
+      const sbHi = Math.max(mBaseX - s * 0.01, mBaseX + s * 0.04);
+      B.carbon.addSmoothLoft([
+        { z: -0.68, pts: [[sbLo, 0.90], [sbHi, 0.90], [sbHi, 0.98], [sbLo, 0.98]] },
+        { z: -0.56, pts: [[sbLo, 0.91], [sbHi, 0.91], [sbHi, 0.96], [sbLo, 0.96]] }
+      ], true, true);
+      B.carbon.addCylinder([mBaseX + s * 0.01, 0.945, mZ], [mOutX - s * 0.04, mY - 0.005, mZ + 0.01], 0.018, 0.014, 10, true);
+      // Aerodynamic Swept Painted Wing-Mirror Cap (smooth lofted housing, zero egg spheres!)
+      const xInM = s < 0 ? (mOutX - 0.088) : (mOutX - 0.068);
+      const xOuM = s < 0 ? (mOutX + 0.068) : (mOutX + 0.088);
+      B.paint.addSmoothLoft([
+        { z: mZ - 0.072, pts: [[xInM + 0.022, mY - 0.022], [xOuM - 0.022, mY - 0.022], [xOuM - 0.028, mY + 0.026], [xInM + 0.028, mY + 0.026]] },
+        { z: mZ - 0.018, pts: [[xInM, mY - 0.042], [xOuM, mY - 0.042], [xOuM - 0.008, mY + 0.044], [xInM + 0.008, mY + 0.044]] },
+        { z: mZ + 0.018, pts: [[xInM + 0.004, mY - 0.040], [xOuM - 0.004, mY - 0.040], [xOuM - 0.010, mY + 0.042], [xInM + 0.010, mY + 0.042]] }
+      ], true, true);
+      // Recessed Matte-Black Inner Mirror Bezel Trim
+      B.carbon.addSmoothLoft([
+        { z: mZ + 0.014, pts: [[xInM + 0.006, mY - 0.038], [xOuM - 0.006, mY - 0.038], [xOuM - 0.012, mY + 0.040], [xInM + 0.012, mY + 0.040]] },
+        { z: mZ + 0.024, pts: [[xInM + 0.010, mY - 0.035], [xOuM - 0.010, mY - 0.035], [xOuM - 0.014, mY + 0.037], [xInM + 0.014, mY + 0.037]] }
+      ], true, true);
+      // Flush Live 3D Rear-Camera Mirror Glass tucked neatly inside the bezel (angled slightly inward toward driver!)
       {
-        const mx = s * (hw + 0.10), my = 1.025, mz = -0.522;
-        const mw = 0.072, mh = 0.036;
-        const i0 = B.mirrorScreen.pushVert(mx - mw, my - mh, mz, 0, 0, 1, 1.0, 1.0);
-        const i1 = B.mirrorScreen.pushVert(mx + mw, my - mh, mz, 0, 0, 1, 0.0, 1.0);
-        const i2 = B.mirrorScreen.pushVert(mx + mw, my + mh, mz, 0, 0, 1, 0.0, 0.0);
-        const i3 = B.mirrorScreen.pushVert(mx - mw, my + mh, mz, 0, 0, 1, 1.0, 0.0);
+        const gx0 = xInM + 0.014, gx1 = xOuM - 0.014;
+        const gy0 = mY - 0.031, gy1 = mY + 0.033;
+        const gzIn = mZ + 0.027, gzOut = mZ + 0.021;
+        const gz0 = s < 0 ? gzOut : gzIn;
+        const gz1 = s < 0 ? gzIn : gzOut;
+        const i0 = B.mirrorScreen.pushVert(gx0, gy0, gz0, -s * 0.14, 0, 0.99, 1.0, 1.0);
+        const i1 = B.mirrorScreen.pushVert(gx1, gy0, gz1, -s * 0.14, 0, 0.99, 0.0, 1.0);
+        const i2 = B.mirrorScreen.pushVert(gx1, gy1, gz1, -s * 0.14, 0, 0.99, 0.0, 0.0);
+        const i3 = B.mirrorScreen.pushVert(gx0, gy1, gz0, -s * 0.14, 0, 0.99, 1.0, 0.0);
         B.mirrorScreen.addTri(i0, i1, i2); B.mirrorScreen.addTri(i0, i2, i3);
       }
       // Sculpted Curved Door Bolsters, Rubber Window Seals & Ambient LED Strip
@@ -2818,20 +2845,27 @@ window.TRMeshes = (() => {
     B.rubber.addCylinder([-0.52, 0.955, -0.98], [-0.02, 0.965, -0.95], 0.010, 0.010, 6); // Rubber wiper L
     B.rubber.addCylinder([ 0.04, 0.955, -0.98], [ 0.54, 0.965, -0.95], 0.010, 0.010, 6); // Rubber wiper R
 
-    // 2. Sculpted A-Pillars, Curved Headliner Header, Solid Roof Panel, Overhead Dome Console & LIVE 3D Interior Rearview Mirror!
-    const mirTopY = Math.min(1.245, spec.roofH - 0.08);
+    // 2. Sculpted A-Pillars, Curved Headliner Header, Full-Width Solid Roof Panel, Sun Visors & LIVE 3D Interior Rearview Mirror!
+    const roofY = Math.max(1.30, spec.roofH); // Guarantee generous headroom on low-slung sports cars so camera NEVER sees above the roof!
+    const mirTopY = Math.min(1.235, roofY - 0.085);
     for (const s of [-1, 1]) {
-      B.carbon.addCylinder([s * (hw * 0.84), 0.92, -0.88], [s * (hw * 0.68), spec.roofH - 0.04, -0.26], 0.038, 0.034, 10);
-      B.rubber.addCylinder([s * (hw * 0.81), 0.92, -0.87], [s * (hw * 0.65), spec.roofH - 0.04, -0.25], 0.014, 0.014, 6);
+      B.carbon.addCylinder([s * (hw * 0.84), 0.92, -0.88], [s * (hw * 0.72), roofY - 0.03, -0.34], 0.040, 0.036, 10);
+      B.rubber.addCylinder([s * (hw * 0.81), 0.92, -0.87], [s * (hw * 0.69), roofY - 0.03, -0.33], 0.014, 0.014, 6);
+      // Folded Alcantara Sun Visor tucked cleanly against the headliner!
+      const vxLo = s < 0 ? -0.56 : 0.14, vxHi = s < 0 ? -0.14 : 0.56;
+      B.rubber.addSmoothLoft([
+        { z: -0.34, pts: [[vxLo, roofY - 0.055], [vxHi, roofY - 0.055], [vxHi, roofY - 0.032], [vxLo, roofY - 0.032]] },
+        { z: -0.18, pts: [[vxLo, roofY - 0.042], [vxHi, roofY - 0.042], [vxHi, roofY - 0.022], [vxLo, roofY - 0.022]] }
+      ], true, true);
     }
-    B.carbon.addCylinder([-hw * 0.70, spec.roofH - 0.03, -0.26], [hw * 0.70, spec.roofH - 0.03, -0.26], 0.048, 0.048, 10, true);
-    // Solid Curved Roof Headliner above the cockpit (closes any top gap at wide FOV!)
+    B.carbon.addCylinder([-hw * 0.76, roofY - 0.03, -0.34], [hw * 0.76, roofY - 0.03, -0.34], 0.052, 0.052, 10, true);
+    // Wide Solid Curved Roof Headliner sealing from windshield header z=-0.36 all the way behind driver z=+0.70!
     B.carbon.addSmoothLoft([
-      { z: -0.28, pts: [[-hw * 0.72, spec.roofH - 0.03], [hw * 0.72, spec.roofH - 0.03], [hw * 0.68, spec.roofH + 0.04], [-hw * 0.68, spec.roofH + 0.04]] },
-      { z:  0.65, pts: [[-hw * 0.74, spec.roofH - 0.02], [hw * 0.74, spec.roofH - 0.02], [hw * 0.70, spec.roofH + 0.05], [-hw * 0.70, spec.roofH + 0.05]] }
+      { z: -0.36, pts: [[-hw * 0.82, roofY - 0.03], [hw * 0.82, roofY - 0.03], [hw * 0.78, roofY + 0.05], [-hw * 0.78, roofY + 0.05]] },
+      { z:  0.70, pts: [[-hw * 0.84, roofY - 0.02], [hw * 0.84, roofY - 0.02], [hw * 0.80, roofY + 0.06], [-hw * 0.80, roofY + 0.06]] }
     ], true, true);
-    B.carbon.addSphere(0, spec.roofH - 0.065, -0.40, 0.095, 0.026, 0.045, 6, 10);
-    B.carbon.addCylinder([0, spec.roofH - 0.06, -0.42], [-0.02, mirTopY + 0.02, -0.48], 0.010, 0.010, 6);
+    B.carbon.addSphere(0, roofY - 0.065, -0.40, 0.095, 0.026, 0.045, 6, 10);
+    B.carbon.addCylinder([0, roofY - 0.06, -0.42], [-0.02, mirTopY + 0.02, -0.48], 0.010, 0.010, 6);
     // Sleek Frameless Interior Rearview Mirror Housing + Live 3D Mirror Screen (positioned clearly in top-center windshield!)
     B.carbon.addSmoothLoft([
       { z: -0.505, pts: [[-0.145, mirTopY - 0.038], [0.105, mirTopY - 0.038], [0.105, mirTopY + 0.038], [-0.145, mirTopY + 0.038]] },
