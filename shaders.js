@@ -335,15 +335,14 @@ window.TRShaders = (() => {
         reflEnv += uPoliceColor * pGl8 * (140.0 / pD2);
       }
 
-      // Realistic dark factory-tinted automotive glass: dimly reveals the real interior cabin while keeping strong mirror reflections!
-      vec3 interior = uBaseColor * (0.65 + 0.55 * smoothstep(0.9, 1.8, vWorldPos.y));
-      vec3 glassCol = mix(interior, reflEnv, reflAmt);
+      // Deep 100% opaque limo-tinted reflective automotive glass (zero see-through, pure dark tint + mirror tunnel reflections!)
+      vec3 interior = uBaseColor * (0.45 + 0.35 * smoothstep(0.9, 1.8, vWorldPos.y));
+      vec3 glassCol = mix(interior, reflEnv, clamp(reflAmt * 1.10, 0.12, 0.96));
 
       float fdG = vDist * uFogDensity;
       float fogG = 1.0 - exp(-fdG * fdG * 0.95);
       vec3 fogTG = mix(uFogColor, uLampColor * 0.24 + uFogColor * 0.88, clamp(vDist / 92.0, 0.0, 1.0));
-      float glassAlpha = clamp(0.72 + reflAmt * 0.26 + fogG * 0.25, 0.72, 0.97);
-      fragColor = vec4(finishColor(mix(glassCol, fogTG, clamp(fogG * 1.12, 0.0, 0.99))), glassAlpha);
+      fragColor = vec4(finishColor(mix(glassCol, fogTG, clamp(fogG * 1.12, 0.0, 0.99))), 1.0);
       return;
     }
     vec3 albedo = uBaseColor;
