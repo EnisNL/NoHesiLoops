@@ -1318,6 +1318,7 @@ window.TRGame = (() => {
             credits += earnedCr;
             if (Math.floor(score) > bestScore) bestScore = Math.floor(score);
             persist();
+            if (window.TRMulti && window.TRMulti.isActive()) window.TRMulti.sendCrash();
             uiCallbacks.onGameOver({ score: Math.floor(score), bestScore, distance: Math.floor(distance), nearMisses, maxCombo, earnedCr, credits });
             return;
           }
@@ -1462,6 +1463,7 @@ window.TRGame = (() => {
           credits += earnedCr;
           if (Math.floor(score) > bestScore) bestScore = Math.floor(score);
           persist();
+          if (window.TRMulti && window.TRMulti.isActive()) window.TRMulti.sendCrash();
           uiCallbacks.onGameOver({ score: Math.floor(score), bestScore, distance: Math.floor(distance), nearMisses, maxCombo, busted: true, earnedCr, credits });
           return;
         }
@@ -1485,12 +1487,24 @@ window.TRGame = (() => {
         updateTftDisplay(player.kmh, player.accelerating, player.braking, combo, sc, led);
       }
 
+      // Multiplayer 30 Hz P2P State Sync & Smooth 120+ FPS Dead-Reckoning Interpolation
+      const mpActive = Boolean(window.TRMulti && window.TRMulti.isActive());
+      if (mpActive) {
+        window.TRMulti.stepRemotes(dt);
+        window.TRMulti.sendState({
+          x: player.x, dist: distance, kmh: player.kmh, vx: player.vx,
+          yaw: player.yaw, lean: player.lean, pitch: player.pitch,
+          steer: isCar ? -player.steerWheelRot * 0.42 : 0,
+          braking: player.braking, alive: player.hp > 0, score
+        });
+      }
+
       const policeProx = police.active ? Math.max(0.14, Math.min(1.0, 1.0 - police.z / 58.0)) : 0.0;
       window.TRAudio.updateEngine(player.kmh, player.accelerating && player.kmh > 100, settings.wetness, true, player.rumble, policeProx, dt, isCar);
       const hudDist = Math.floor(distance);
       const hudPolDist = Math.max(0, Math.round(police.z));
       const hudPolPhase = Math.floor(time * 9.5) % 2;
-      if (curKmhInt !== lastHudKmh || hudDist !== lastHudDist || combo !== lastHudCombo || police.active !== lastHudPol || (police.active && (hudPolDist !== lastHudPolDist || hudPolPhase !== lastHudPolPhase))) {
+      if (mpActive || curKmhInt !== lastHudKmh || hudDist !== lastHudDist || combo !== lastHudCombo || police.active !== lastHudPol || (police.active && (hudPolDist !== lastHudPolDist || hudPolPhase !== lastHudPolPhase))) {
         lastHudKmh = curKmhInt; lastHudDist = hudDist; lastHudCombo = combo;
         lastHudPol = police.active; lastHudPolDist = hudPolDist; lastHudPolPhase = hudPolPhase;
         hudPayload.score = Math.floor(score);
@@ -1504,6 +1518,17 @@ window.TRGame = (() => {
         hudPayload.policeDist = hudPolDist;
         hudPayload.policePhase = hudPolPhase;
         hudPayload.hideCornerMirror = isCar && camMode === 0;
+        if (mpActive) {
+          const list = [{ name: 'YOU', dist: distance, kmh: curKmhInt, alive: player.hp > 0, isMe: true, gapM: 0 }];
+          for (const r of window.TRMulti.getRemoteStates().values()) {
+            if (!r.inRace) continue;
+            list.push({ name: r.name || 'RACER', dist: r.dist, kmh: Math.round(r.kmh), alive: r.alive, isMe: false, gapM: Math.round(r.dist - distance) });
+          }
+          list.sort((a, b) => b.dist - a.dist);
+          hudPayload.mpStandings = list;
+        } else {
+          hudPayload.mpStandings = null;
+        }
         uiCallbacks.onHudUpdate(hudPayload);
       }
     }
@@ -1687,16 +1712,17 @@ window.TRGame = (() => {
       drawRiderPartGroup(u, rm.head, trim, helmet, goggle);
     }
 
-    function drawPlayerCarAt(u, x, y, z, rx, ry, rz, wheelRot = 0.0, steerAngle = 0.0, speedMs = 0.0, isBraking = false) {
-      let cm = playerCarMeshes[custom.carId];
+    function drawPlayerCarAt(u, x, y, z, rx, ry, rz, wheelRot = 0.0, steerAngle = 0.0, speedMs = 0.0, isBraking = false, overrideCfg = null) {
+      const carId = (overrideCfg && overrideCfg.carId) || custom.carId;
+      let cm = playerCarMeshes[carId];
       if (!cm) {
-        const spec = window.TRMeshes.CAR_CATALOG.find(c => c.id === custom.carId) || window.TRMeshes.CAR_CATALOG[0];
-        cm = playerCarMeshes[custom.carId] = window.TRMeshes.buildPlayerCar(gl, spec);
+        const spec = window.TRMeshes.CAR_CATALOG.find(c => c.id === carId) || window.TRMeshes.CAR_CATALOG[0];
+        cm = playerCarMeshes[carId] = window.TRMeshes.buildPlayerCar(gl, spec);
       }
       if (!cm) return;
-      const paint = getActivePaint();
-      const trim = getActiveTrim();
-      const led = getActiveLed();
+      const paint = (overrideCfg && overrideCfg.paint) || getActivePaint();
+      const trim = (overrideCfg && overrideCfg.trim) || getActiveTrim();
+      const led = (overrideCfg && overrideCfg.led) || getActiveLed();
       setModelMatrix(u, x, y, z, rx, ry, rz);
 
       // Seal the ENTIRE inside of the car body (roof, doors, pillars, wheel arches, trunk) in matte dark charcoal
@@ -2236,6 +2262,38 @@ window.TRGame = (() => {
             }
           }
         }
+
+        // LIVE MULTIPLAYER REMOTE RACERS (Rendered in main view, 3D mirrors & planar reflections!)
+        if (window.TRMulti && window.TRMulti.isActive()) {
+          for (const r of window.TRMulti.getRemoteStates().values()) {
+            if (!r.inRace) continue;
+            const relZ = distance - r.dist;
+            const vis = isMirror ? (relZ >= -6 && relZ <= 78) : (relZ >= -190 && relZ <= 14);
+            if (!vis) continue;
+            const rPaint = window.TRMeshes.PAINT_CATALOG.find(p => p.id === r.paintId) || window.TRMeshes.PAINT_CATALOG[2];
+            const rTrim = window.TRMeshes.TRIM_CATALOG.find(t => t.id === r.trimId) || window.TRMeshes.TRIM_CATALOG[0];
+            const rLed = window.TRMeshes.LED_CATALOG.find(l => l.id === r.ledId) || window.TRMeshes.LED_CATALOG[0];
+            if (r.vehicleType === 'car') {
+              drawPlayerCarAt(u, r.x, 0, relZ, r.pitch, r.yaw, r.lean, r.wheelRot, r.steer, r.kmh / 3.6, r.braking || !r.alive, {
+                carId: r.vehicleId, paint: rPaint, trim: rTrim, led: rLed
+              });
+            } else {
+              const sm = scooterMeshes[r.vehicleId] || scooterMeshes['kukirin-g2'];
+              if (sm) {
+                setModelMatrix(u, r.x, 0, relZ, r.pitch, r.yaw, r.lean);
+                if (sm.paint)     { setMat(u, rPaint.base, rPaint.metal, rPaint.rough, 1.0, 0.05, rPaint.tint, C_ZERO, 0.0, rPaint.flake, 8.0); drawMesh(sm.paint); }
+                if (sm.trim)      { setMat(u, rTrim.rgb, 0.94, 0.22, 0.70, 0.08, C_ONE, C_ZERO, 0.0, 0.0, 6.0); drawMesh(sm.trim); }
+                if (sm.carbon)    { setMat(u, C_SC_CARBON, 0.48, 0.32, 0.58, 0.14, C_ONE, C_ZERO, 0.0, 0.0, 2.0); drawMesh(sm.carbon); }
+                if (sm.chrome)    { setMat(u, C_SC_CHROME, 0.98, 0.10, 0.45, 0.08, C_ONE, C_ZERO, 0.0, 0.0, 7.0); drawMesh(sm.chrome); }
+                if (sm.rubber)    { setMat(u, C_SC_RUBBER, 0.02, 0.86, 0.0, 0.08, C_ONE, C_ZERO, 0.0, 0.0, 5.0); drawMesh(sm.rubber); }
+                if (sm.led)       { setMat(u, rLed.rgb, 0.0, 0.25, 0.0, 0.08, C_ONE, rLed.rgb, 1.8, 0.0, 0.0); drawMesh(sm.led); }
+                if (sm.headlight) { setMat(u, C_SC_HL, 0.1, 0.5, 0.0, 0.08, C_ONE, C_SC_HL_EM, 4.0, 0.0, 0.0); drawMesh(sm.headlight); }
+                if (sm.taillight) { setMat(u, C_SC_TL, 0.1, 0.5, 0.0, 0.08, C_ONE, C_SC_TL_EM, (r.braking || !r.alive) ? 9.5 : 3.2, 0.0, 0.0); drawMesh(sm.taillight); }
+                drawRiderAt(u, r.x, 0, relZ, r.lean, r.yaw);
+              }
+            }
+          }
+        }
       }
 
       // FRONT-TO-BACK EARLY-Z ORDER #3: Wet Asphalt Road (writes depth buffer before lower tunnel walls!)
@@ -2745,12 +2803,24 @@ window.TRGame = (() => {
     }
     requestAnimationFrame(loop);
 
-    function startRace() {
+    function startRace(mpOpts = null) {
       window.TRAudio.init();
       clearKeys();
+      if (mpOpts && mpOpts.vehicleType && custom.vehicleType !== mpOpts.vehicleType) {
+        custom.vehicleType = mpOpts.vehicleType;
+        uiCallbacks.onCustomSync(custom, getEffectiveScooterSpec(), { credits, upgrades: getScooterUpgrades(), focusedPartId, exploded: garageExploded });
+      }
       resetRun();
+      // Side-by-side clean starting grid when launching a multiplayer lobby race!
+      if (mpOpts && window.TRMulti && window.TRMulti.isActive()) {
+        const list = window.TRMulti.getRoster();
+        const myIdx = Math.max(0, list.findIndex(p => p.id === window.TRMulti.getMyId()));
+        const startLanes = [1, 2, 0, 3];
+        player.x = laneX(startLanes[myIdx % 4]);
+      }
       mode = MODE.PLAY;
       lastTftDraw = -1;
+      lastTftKmh = -1;
       lastTftKey = '';
       lastReflTime = -1;
       lastMirrorTime = -1;
