@@ -460,6 +460,31 @@
       margin-top: 18px; font-size: 11px; color: var(--muted); letter-spacing: 0.06em;
       text-align: center; opacity: 0.85;
     }
+    /* Cooler Menu Effects: Subtle Gold Glow, Hover Lift & Pre-Race Drive Loading Overlay! */
+    .menu-dock {
+      box-shadow: 0 -10px 60px rgba(0,0,0,0.75), inset 0 1px 0 rgba(232,168,87,0.28);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+    }
+    .btn {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
+    .btn-primary:hover { box-shadow: 0 0 28px rgba(232,168,87,0.45), 0 10px 26px rgba(0,0,0,0.55); transform: translateY(-2px) scale(1.02); }
+    #race-load-overlay {
+      position: absolute; inset: 0; z-index: 48;
+      background:
+        radial-gradient(ellipse at 50% 45%, rgba(232,168,87,0.18) 0%, rgba(8,11,18,0.94) 55%, #05070b 100%),
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.02) 0 1px, transparent 1px 44px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      opacity: 0; pointer-events: none; transition: opacity 0.22s ease;
+    }
+    #race-load-overlay.show { opacity: 1; pointer-events: all; }
+    .rl-kicker { font-size: 10px; font-weight: 800; letter-spacing: 0.32em; color: var(--gold); }
+    .rl-title { font-size: clamp(22px, 3.6vw, 36px); font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; text-shadow: 0 4px 28px rgba(232,168,87,0.28); }
+    .rl-bar { width: min(360px, 80vw); height: 3px; background: rgba(255,255,255,0.10); border-radius: 99px; overflow: hidden; }
+    .rl-bar-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #ff5e2b, #e8a857, #fff5d6); transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1); }
+    .rl-sub { font-size: 11px; color: var(--muted); letter-spacing: 0.14em; }
   </style>
 </head>
 <body>
@@ -499,6 +524,14 @@
         </div>
         <div class="load-tip">PRO TIP: Razor-close passes trigger a Slipstream Surge &amp; Combo Multiplier · Press C to switch Camera</div>
       </div>
+    </div>
+
+    <!-- 1B. PRE-RACE LAUNCH LOADING SCREEN (Triggered when clicking Drive!) -->
+    <div id="race-load-overlay">
+      <div class="rl-kicker mono">NOHESILOOPS // ENTERING EXPRESSWAY</div>
+      <div id="rl-vehicle" class="rl-title">2022 PORSCHE 911 GT3</div>
+      <div class="rl-bar"><div id="rl-fill" class="rl-bar-fill"></div></div>
+      <div id="rl-sub" class="rl-sub mono">IGNITING EXHAUST · SYNCING TRAFFIC · WARMING TIRES...</div>
     </div>
 
     <!-- 2. REDESIGNED MAIN MENU (Unobstructed Center 3D Showroom + Bottom Architectural Dock) -->
@@ -1303,7 +1336,36 @@
     $('menu-mode-car').addEventListener('click', () => engine.updateCustom('vehicleType', 'car'));
     $('gar-mode-scooter').addEventListener('click', () => engine.updateCustom('vehicleType', 'scooter'));
     $('gar-mode-car').addEventListener('click', () => engine.updateCustom('vehicleType', 'car'));
-    $('btn-launch').addEventListener('click', () => engine.startRace());
+    const raceLoadOverlay = $('race-load-overlay');
+    const rlVehicle = $('rl-vehicle');
+    const rlFill = $('rl-fill');
+    const rlSub = $('rl-sub');
+    let launchPending = false;
+    function launchWithLoadingScreen(mpOpts = null) {
+      if (launchPending) return;
+      launchPending = true;
+      const spec = engine.getActiveScooterSpec();
+      rlVehicle.textContent = (spec && spec.name) ? spec.name : 'NOHESILOOPS';
+      rlSub.textContent = mpOpts ? 'SYNCING MULTIPLAYER GRID · IGNITING EXHAUST...' : 'IGNITING EXHAUST · SYNCING TRAFFIC · WARMING TIRES...';
+      rlFill.style.transition = 'none';
+      rlFill.style.width = '0%';
+      raceLoadOverlay.classList.add('show');
+      engine.setMenuZoom(true);
+      requestAnimationFrame(() => {
+        rlFill.style.transition = 'width 0.65s cubic-bezier(0.22, 1, 0.36, 1)';
+        rlFill.style.width = '100%';
+      });
+      setTimeout(() => {
+        engine.setMenuZoom(false);
+        engine.startRace(mpOpts);
+        raceLoadOverlay.classList.remove('show');
+        launchPending = false;
+      }, 720);
+    }
+
+    $('btn-launch').addEventListener('mouseenter', () => engine.setMenuZoom(true));
+    $('btn-launch').addEventListener('mouseleave', () => { if (!launchPending) engine.setMenuZoom(false); });
+    $('btn-launch').addEventListener('click', () => launchWithLoadingScreen());
     $('btn-open-garage').addEventListener('click', () => { engine.openGarage(); renderPartsList(); });
     $('btn-garage-back').addEventListener('click', () => { uiExploded = false; uiFocusedPart = null; syncExplodeButtons(); engine.openMenu(); });
     $('tab-style').addEventListener('click', () => setGarageTab('style'));
@@ -1321,7 +1383,7 @@
       syncExplodeButtons();
       renderPartsList();
     });
-    $('btn-garage-ride').addEventListener('click', () => engine.startRace());
+    $('btn-garage-ride').addEventListener('click', () => launchWithLoadingScreen());
     $('btn-over-retry').addEventListener('click', () => {
       if (window.TRMulti && window.TRMulti.getRole() === 'host') {
         window.TRMulti.hostStartRace(engine.getCustom().vehicleType);
