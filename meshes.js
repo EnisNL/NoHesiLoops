@@ -947,9 +947,8 @@ window.TRMeshes = (() => {
     B.carbon.addCylinder([halfW - 0.01, yBadge + 0.04, zRear - 0.95], [halfW + 0.02, yBadge + 0.04, zRear - 0.95], 0.068, 0.068, 10);
   }
 
-  // ---------------- 8 Smoothly Rounded, High-Detail Sculpted 3D Cars, Vans & Trucks ----------------
+  // ---------------- Distinct High-FPS NPC Fleet (3 Sedans, 2 Jeeps/SUVs, 1 Van, 2 Trucks — ALL Different From Garage Cars!) ----------------
   function buildSupercar(gl) {
-    if (window.TRCarModels && window.TRCarModels['bavaria-m340i']) return buildFromPackedCar(gl, window.TRCarModels['bavaria-m340i'], true);
     if (window.TRCarModels && window.TRCarModels.npc_supercar) return buildFromPackedCar(gl, window.TRCarModels.npc_supercar, true);
     const B = makeBucket();
     // Smooth 16-point curved aerodynamic exotic body (zero blocky facets!)
@@ -1019,7 +1018,6 @@ window.TRMeshes = (() => {
   }
 
   function buildSedan(gl) {
-    if (window.TRCarModels && window.TRCarModels['affalterbach-m5cs']) return buildFromPackedCar(gl, window.TRCarModels['affalterbach-m5cs'], true);
     if (window.TRCarModels && window.TRCarModels.npc_sedan) return buildFromPackedCar(gl, window.TRCarModels.npc_sedan, true);
     const B = makeBucket();
     // Smooth rounded German-style executive sport sedan body!
@@ -1080,7 +1078,6 @@ window.TRMeshes = (() => {
   }
 
   function buildHatchback(gl) {
-    if (window.TRCarModels && window.TRCarModels['modena-giulia']) return buildFromPackedCar(gl, window.TRCarModels['modena-giulia'], true);
     if (window.TRCarModels && window.TRCarModels.npc_hatchback) return buildFromPackedCar(gl, window.TRCarModels.npc_hatchback, true);
     const B = makeBucket();
     // Compact rounded European hot-hatch silhouette!
@@ -1137,7 +1134,6 @@ window.TRMeshes = (() => {
   }
 
   function buildMuscle(gl) {
-    if (window.TRCarModels && window.TRCarModels['ingolstadt-rs5']) return buildFromPackedCar(gl, window.TRCarModels['ingolstadt-rs5'], true);
     if (window.TRCarModels && window.TRCarModels.npc_muscle) return buildFromPackedCar(gl, window.TRCarModels.npc_muscle, true);
     const B = makeBucket();
     // Wide-stance sculpted American muscle coupe: long power-dome hood + flared rear haunches!
@@ -1238,7 +1234,6 @@ window.TRMeshes = (() => {
   }
 
   function buildSUV(gl) {
-    if (window.TRCarModels && window.TRCarModels['stuttgart-c63']) return buildFromPackedCar(gl, window.TRCarModels['stuttgart-c63'], true);
     if (window.TRCarModels && window.TRCarModels.npc_suv) return buildFromPackedCar(gl, window.TRCarModels.npc_suv, true);
     const B = makeBucket();
     // Smooth rounded luxury performance SUV body!
@@ -1294,6 +1289,58 @@ window.TRMeshes = (() => {
     addCarMicroDetails(B, 2.43, 0.78, 1.00, 0.98, -1.16, 1.12);
     addVehicleWheels(B, 0.93, 0.41, 0.28, [-1.48, 1.48], false, false);
     return finalizeBucket(gl, B);
+  }
+
+  // Distinct Off-Road 4x4 Jeep #2 (Rugged Wrangler/Defender style — completely different from player's AMG G63!)
+  function buildJeep2(gl) {
+    const B = makeBucket();
+    // Rugged tall boxy off-road chassis + sloped front hood + upright windshield
+    B.paint.addSmoothLoft([
+      { z: -2.18, pts: roundedCarProfile(0.84, 0.36, 0.96, 1.04, 0.10, 0.03) },
+      { z: -1.12, pts: roundedCarProfile(0.92, 0.34, 1.04, 1.12, 0.10, 0.03) },
+      { z: -0.70, pts: roundedCarProfile(0.94, 0.34, 1.08, 1.72, 0.12, 0.04) },
+      { z:  1.78, pts: roundedCarProfile(0.94, 0.34, 1.08, 1.72, 0.12, 0.04) },
+      { z:  2.06, pts: roundedCarProfile(0.90, 0.36, 1.04, 1.66, 0.10, 0.03) }
+    ], true, true);
+    // Matte-black removable hardtop roof, heavy steel bumpers, wide off-road fender flares & roof expedition rack!
+    B.carbon.addSmoothLoft([
+      { z: -0.68, pts: [[-0.84, 1.68], [0.84, 1.68], [0.80, 1.77], [-0.80, 1.77]] },
+      { z:  1.96, pts: [[-0.84, 1.68], [0.84, 1.68], [0.80, 1.77], [-0.80, 1.77]] }
+    ], true, true);
+    B.carbon.addBox(0, 0.44, -2.24, 1.86, 0.20, 0.22, 0.02);
+    B.carbon.addBox(0, 0.44,  2.10, 1.86, 0.20, 0.18, 0.02);
+    B.carbon.addBox(0, 0.80, -2.20, 1.12, 0.38, 0.06, 0.01); // 7-slot Jeep grille
+    for (let gx = -0.42; gx <= 0.43; gx += 0.14) B.chrome.addBox(gx, 0.80, -2.23, 0.05, 0.30, 0.03, 0.005);
+    for (const s of [-1, 1]) {
+      B.carbon.addBox(s * 0.99, 0.82, -1.42, 0.16, 0.14, 0.88, 0.02); // Front fender flare
+      B.carbon.addBox(s * 0.99, 0.82,  1.28, 0.16, 0.14, 0.88, 0.02); // Rear fender flare
+      B.carbon.addCylinder([s * 0.96, 0.34, -0.82], [s * 0.96, 0.34, 0.72], 0.045, 0.045, 8, true); // Rock sliders
+      B.carbon.addCylinder([s * 0.72, 1.82, -0.45], [s * 0.72, 1.82, 1.72], 0.025, 0.025, 8, true); // Roof rack rails
+      B.headlight.addCylinder([s * 0.70, 0.82, -2.18], [s * 0.70, 0.82, -2.23], 0.11, 0.11, 12, true); // Classic round Jeep headlights
+      B.taillight.addBox(s * 0.82, 0.86, 2.08, 0.18, 0.24, 0.06, 0.01); // Iconic square Jeep taillights
+    }
+    // Tailgate-mounted full-size spare tire + rim!
+    B.rubber.addCylinder([0, 1.00, 2.08], [0, 1.00, 2.34], 0.40, 0.40, 16, true);
+    B.chrome.addCylinder([0, 1.00, 2.33], [0, 1.00, 2.37], 0.20, 0.20, 12, true);
+    // Deep smoked glass cabin windows
+    B.glass.addSmoothLoft([
+      { z: -0.78, pts: [[-0.84, 1.12], [0.84, 1.12], [0.78, 1.66], [-0.78, 1.66]] },
+      { z:  1.92, pts: [[-0.86, 1.12], [0.86, 1.12], [0.80, 1.66], [-0.80, 1.66]] }
+    ], true, true);
+    B.turnLeft.addBox(-0.82, 0.68, 2.08, 0.16, 0.08, 0.05, 0.008);
+    B.turnRight.addBox(0.82, 0.68, 2.08, 0.16, 0.08, 0.05, 0.008);
+    B.whitePlate.addBox(-0.56, 0.56, 2.12, 0.36, 0.11, 0.02, 0.003);
+    addVehicleWheels(B, 0.94, 0.43, 0.30, [-1.42, 1.28], false, false);
+    return finalizeBucket(gl, B);
+  }
+
+  // Assetto Corsa-Style Dual-Layer 3D Exhaust Backfire Flame Mesh (inner blue-white plasma core + outer amber-orange jet!)
+  function buildExhaustFlame(gl) {
+    const core = new Builder();
+    const outer = new Builder();
+    core.addCylinder([0, 0, 0.0], [0, 0, 0.34], 0.042, 0.004, 10, true);
+    outer.addCylinder([0, 0, 0.0], [0, 0, 0.62], 0.072, 0.006, 10, true);
+    return { core: core.toMesh(gl), outer: outer.toMesh(gl) };
   }
 
   // ---------------- High-Speed Autobahn Police Pursuit Interceptor (Real 3D Sport Saloon + Push-Bar + Red/Blue Lightbar!) ----------------
@@ -2915,7 +2962,7 @@ window.TRMeshes = (() => {
   return {
     SCOOTER_CATALOG, CAR_CATALOG, PAINT_CATALOG, LED_CATALOG, TRIM_CATALOG, HELMET_CATALOG, GOGGLE_CATALOG, UPGRADE_CATALOG, CAR_UPGRADE_CATALOG,
     buildScooterModel, buildScooterParts, buildRiderModel, buildPlayerCar, buildCarCockpit,
-    buildSupercar, buildSedan, buildHatchback, buildMuscle, buildVan, buildSUV, buildPoliceCar, buildBoxTruck, buildSemiTruck,
+    buildSupercar, buildSedan, buildHatchback, buildMuscle, buildVan, buildSUV, buildJeep2, buildExhaustFlame, buildPoliceCar, buildBoxTruck, buildSemiTruck,
     buildTunnelSegment, buildRoadMesh, buildVolumetricCone, buildPickupMesh
   };
 })();
