@@ -2535,20 +2535,20 @@ window.TRGame = (() => {
       }
 
       const fovDeg = player.currentFov || settings.baseFov;
-      const roll = player.lean * (isCar ? 0.25 : 0.34);
+      // Keep outside 3rd-person chase camera (camMode === 2) 100% gimbal-locked & rock-steady (zero roll, zero yaw-whip, zero bob/shake)!
+      const roll = camMode === 2 ? 0.0 : (player.lean * (isCar ? 0.25 : 0.34));
       camOut.up[0] = Math.sin(roll); camOut.up[1] = Math.cos(roll); camOut.up[2] = 0;
 
       if (isCar) {
         const drvX = -0.34;
         const bobY = Math.sin(player.bob) * 0.004;
         if (camMode === 2) {
-          // 3rd-Person Cinematic Chase Camera behind the sculpted sports saloon (shows car visibly turning its nose into the heading!)
-          const chasePull = player.accelBlend * 0.36 - player.brakeBlend * 0.28;
-          camOut.eye[0] = player.x - player.vx * 0.11 + sx;
-          camOut.eye[1] = 1.92 + bobY + sy;
-          camOut.eye[2] = 4.95 + chasePull;
-          camOut.target[0] = player.x - Math.sin(player.yaw) * 14.0 + curveCurrent * 0.22;
-          camOut.target[1] = 0.96 + player.pitch * 1.1;
+          // Rock-steady gimbal-locked 3rd-Person Chase Camera (perfectly level horizon, zero wobble or yaw-whip!)
+          camOut.eye[0] = player.x;
+          camOut.eye[1] = 1.94;
+          camOut.eye[2] = 5.05;
+          camOut.target[0] = player.x + curveCurrent * 0.12;
+          camOut.target[1] = 0.96;
           camOut.target[2] = -14.0;
         } else if (camMode === 1) {
           // Low Hood / Windshield Speed Cam
@@ -2578,13 +2578,12 @@ window.TRGame = (() => {
       const bobY = Math.sin(player.bob) * 0.008;
 
       if (camMode === 2) {
-        // 3rd-Person Chase Cam behind the scooter & leaning dirt-helmet rider!
-        const chasePull = player.accelBlend * 0.28 - player.brakeBlend * 0.22;
-        camOut.eye[0] = player.x - player.vx * 0.07 + sx;
-        camOut.eye[1] = 1.98 + bobY + sy;
-        camOut.eye[2] = 3.15 + chasePull;
-        camOut.target[0] = player.x - Math.sin(player.yaw) * 10.0 + curveCurrent * 0.22;
-        camOut.target[1] = 1.12 + player.pitch * 1.2;
+        // Rock-steady gimbal-locked 3rd-Person Chase Camera behind the scooter & motorcyclist!
+        camOut.eye[0] = player.x;
+        camOut.eye[1] = 1.98;
+        camOut.eye[2] = 3.25;
+        camOut.target[0] = player.x + curveCurrent * 0.12;
+        camOut.target[1] = 1.12;
         camOut.target[2] = -14.0;
       } else if (camMode === 1) {
         // Low Front-Stem / Bumper Speed Cam
