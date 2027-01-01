@@ -219,7 +219,7 @@ window.TRMeshes = (() => {
     { id: 'violet',    name: 'Chameleon Plum',  base: [0.30, 0.07, 0.66], tint: [0.20, 0.95, 1.00], metal: 0.86, rough: 0.17, flake: 0.95 },
     { id: 'glacier',   name: 'Glacier White',   base: [0.84, 0.88, 0.94], tint: [0.75, 0.92, 1.00], metal: 0.42, rough: 0.18, flake: 0.60 },
     { id: 'gold',      name: 'Liquid Gold',     base: [0.84, 0.62, 0.14], tint: [1.00, 0.94, 0.62], metal: 0.92, rough: 0.18, flake: 0.80 },
-    { id: 'gunmetal',  name: 'Stealth Titanium',base: [0.22, 0.25, 0.30], tint: [0.72, 0.80, 0.92], metal: 0.86, rough: 0.26, flake: 0.50 }
+    { id: 'gunmetal',  name: 'Stealth Titanium',base: [0.26, 0.29, 0.34], tint: [0.74, 0.84, 0.98], metal: 0.88, rough: 0.17, flake: 0.70 }
   ];
 
   const LED_CATALOG = [
@@ -2336,39 +2336,75 @@ window.TRMeshes = (() => {
     }
 
     if (!isNpc) {
-      // Build a sculpted, zero-cube 3D interior cabin strictly inside player cars (NPC windows are opaque limo-tinted!)
+      // Build a sculpted, zero-cube 3D interior cabin + solid undercarriage & wheel-well liners strictly inside player cars!
       const zCtr = (minZ + maxZ) * 0.5;
       const len = Math.max(3.2, maxZ - minZ);
       const wy = trueWheelY;
-      const cabW = maxX * 0.78;
-      const cabFloorY = Math.max(wy * 0.98, 0.32);
-      const dashY = Math.min(maxY * 0.54, cabFloorY + 0.32);
-      const seatBackH = Math.min(maxY * 0.68 - (cabFloorY + 0.15), 0.36);
-      const headY = Math.min(maxY * 0.72, cabFloorY + 0.15 + seatBackH + 0.06);
+      const isTallSuv = maxY > 1.55; // Mercedes-AMG G63 tall SUV body!
+      const cabW = maxX * (isTallSuv ? 0.80 : 0.78);
+      const cabFloorY = Math.max(wy * (isTallSuv ? 1.12 : 0.98), isTallSuv ? 0.42 : 0.32);
+      const dashY = Math.min(maxY * 0.56, cabFloorY + (isTallSuv ? 0.52 : 0.32));
+      const seatBackH = Math.min(maxY * 0.74 - (cabFloorY + 0.15), isTallSuv ? 0.62 : 0.36);
+      const headY = Math.min(maxY * 0.82, cabFloorY + 0.15 + seatBackH + 0.08);
+
+      // 0. Solid Matte-Black Underbody Belly Pan, Axles & 4 Inner Wheel-Well Liners (completely seals hollow G63 undercarriage!)
+      if (isTallSuv) {
+        B.rubber.addSmoothLoft([
+          { z: minZ + 0.26, pts: [[-0.64, 0.33], [0.64, 0.33], [0.66, 0.48], [-0.66, 0.48]] },
+          { z: maxZ - 0.22, pts: [[-0.64, 0.33], [0.64, 0.33], [0.66, 0.48], [-0.66, 0.48]] }
+        ], true, true);
+        // Solid Front & Rear Axles + Differential Housings
+        for (const wz of [trueFrontZ, trueRearZ]) {
+          B.carbon.addCylinder([-trueWheelX + 0.06, wy, wz], [trueWheelX - 0.06, wy, wz], 0.048, 0.048, 10, true);
+          B.carbon.addSphere(0.08, wy, wz, 0.11, 0.11, 0.11, 7, 10);
+          for (const s of [-1, 1]) {
+            // Solid Matte-Black Inner Wheel-Well Drum behind each wheel arch so you never see through the wheel wells!
+            B.rubber.addCylinder([s * (trueWheelX - 0.22), wy + 0.10, wz], [s * (trueWheelX - 0.06), wy + 0.10, wz], 0.39, 0.39, 14, true);
+          }
+        }
+        // Solid Full-Height Engine Firewall & Rear Cargo Bulkhead inside the tall G63 body
+        B.rubber.addSmoothLoft([
+          { z: minZ + 0.40, pts: [[-0.68, 0.44], [0.68, 0.44], [0.66, 1.06], [-0.66, 1.06]] },
+          { z: zCtr - len * 0.22, pts: [[-0.72, 0.44], [0.72, 0.44], [0.70, 1.12], [-0.70, 1.12]] }
+        ], true, true);
+        B.rubber.addSmoothLoft([
+          { z: zCtr + len * 0.22, pts: [[-0.72, 0.44], [0.72, 0.44], [0.70, 1.02], [-0.70, 1.02]] },
+          { z: maxZ - 0.14, pts: [[-0.70, 0.44], [0.70, 0.44], [0.68, 1.00], [-0.68, 1.00]] }
+        ], true, true);
+      }
+
+      // Vibrant Contrasting Painted Brake Calipers (Brembo Red / Ohlins Gold / Cyan) visible inside all 4 wheels!
+      if (hasTrueWheels) {
+        for (const wz of [trueFrontZ, trueRearZ]) {
+          for (const s of [-1, 1]) {
+            B.trim.addSphere(s * (trueWheelX - 0.03), wy + 0.03, wz + (wz < 0 ? 0.13 : -0.13), 0.032, 0.072, 0.048, 6, 10);
+          }
+        }
+      }
 
       // 1. Curved Sculpted Dashboard Cowl + Center Tunnel (smooth lofts, zero cubes!)
       B.carbon.addSmoothLoft([
-        { z: zCtr - len * 0.22, pts: [[-cabW * 0.45, cabFloorY + 0.04], [cabW * 0.45, cabFloorY + 0.04], [cabW * 0.42, dashY + 0.06], [0, dashY + 0.08], [-cabW * 0.42, dashY + 0.06]] },
-        { z: zCtr - len * 0.11, pts: [[-cabW * 0.46, cabFloorY + 0.06], [cabW * 0.46, cabFloorY + 0.06], [cabW * 0.44, dashY + 0.08], [-cabW * 0.18, dashY + 0.12], [-cabW * 0.44, dashY + 0.08]] }
+        { z: zCtr - len * 0.22, pts: [[-cabW * 0.48, cabFloorY + 0.04], [cabW * 0.48, cabFloorY + 0.04], [cabW * 0.45, dashY + 0.06], [0, dashY + 0.08], [-cabW * 0.45, dashY + 0.06]] },
+        { z: zCtr - len * 0.11, pts: [[-cabW * 0.48, cabFloorY + 0.06], [cabW * 0.48, cabFloorY + 0.06], [cabW * 0.46, dashY + 0.08], [-cabW * 0.18, dashY + 0.12], [-cabW * 0.46, dashY + 0.08]] }
       ], true, true);
-      B.carbon.addCylinder([0, cabFloorY + 0.14, zCtr - len * 0.12], [0, cabFloorY + 0.12, zCtr + len * 0.14], 0.10, 0.09, 10, true);
+      B.carbon.addCylinder([0, cabFloorY + 0.14, zCtr - len * 0.12], [0, cabFloorY + 0.12, zCtr + len * 0.16], 0.11, 0.10, 10, true);
       // Curved Steering Wheel Rim + Hub + Column
       B.rubber.addCylinder([-cabW * 0.28, dashY + 0.06, zCtr - len * 0.08], [-cabW * 0.28, dashY + 0.08, zCtr - len * 0.11], 0.12, 0.12, 16, true);
       B.carbon.addSphere(-cabW * 0.28, dashY + 0.07, zCtr - len * 0.09, 0.042, 0.042, 0.025, 6, 10);
 
       // 2. Twin Sculpted Racing Bucket Seats (rounded cushions, contoured backrests, side bolsters & ergonomic headrests!)
       for (const s of [-1, 1]) {
-        const sx = s * (cabW * 0.26);
-        B.rubber.addSphere(sx, cabFloorY + 0.14, zCtr + 0.02, 0.15, 0.065, 0.19, 7, 12); // Sculpted seat cushion
-        B.rubber.addCylinder([sx, cabFloorY + 0.16, zCtr + 0.15], [sx, cabFloorY + 0.15 + seatBackH, zCtr + 0.19], 0.14, 0.11, 12, true); // Contoured seat backrest
-        B.carbon.addCylinder([sx - 0.11, cabFloorY + 0.18, zCtr + 0.13], [sx - 0.09, cabFloorY + 0.14 + seatBackH * 0.85, zCtr + 0.16], 0.042, 0.036, 8, true); // Side bolster L
-        B.carbon.addCylinder([sx + 0.11, cabFloorY + 0.18, zCtr + 0.13], [sx + 0.09, cabFloorY + 0.14 + seatBackH * 0.85, zCtr + 0.16], 0.042, 0.036, 8, true); // Side bolster R
-        B.carbon.addSphere(sx, headY, zCtr + 0.20, 0.078, 0.082, 0.055, 7, 10); // Rounded racing headrest
+        const sx = s * (cabW * 0.27);
+        B.rubber.addSphere(sx, cabFloorY + 0.14, zCtr + 0.02, 0.16, 0.070, 0.20, 7, 12); // Sculpted seat cushion
+        B.rubber.addCylinder([sx, cabFloorY + 0.16, zCtr + 0.15], [sx, cabFloorY + 0.15 + seatBackH, zCtr + 0.19], 0.15, 0.12, 12, true); // Contoured seat backrest
+        B.carbon.addCylinder([sx - 0.12, cabFloorY + 0.18, zCtr + 0.13], [sx - 0.10, cabFloorY + 0.14 + seatBackH * 0.85, zCtr + 0.16], 0.044, 0.038, 8, true); // Side bolster L
+        B.carbon.addCylinder([sx + 0.12, cabFloorY + 0.18, zCtr + 0.13], [sx + 0.10, cabFloorY + 0.14 + seatBackH * 0.85, zCtr + 0.16], 0.044, 0.038, 8, true); // Side bolster R
+        B.carbon.addSphere(sx, headY, zCtr + 0.20, 0.082, 0.086, 0.058, 7, 10); // Rounded racing headrest
       }
       // 3. Sculpted Curved Rear Bench + Bolstered Headrests
-      B.rubber.addCylinder([-cabW * 0.36, cabFloorY + 0.16 + seatBackH * 0.45, zCtr + len * 0.15], [cabW * 0.36, cabFloorY + 0.16 + seatBackH * 0.45, zCtr + len * 0.15], seatBackH * 0.40, seatBackH * 0.40, 12, true);
-      B.carbon.addSphere(-cabW * 0.25, cabFloorY + 0.16 + seatBackH * 0.82, zCtr + len * 0.15, 0.072, 0.068, 0.050, 6, 10);
-      B.carbon.addSphere( cabW * 0.25, cabFloorY + 0.16 + seatBackH * 0.82, zCtr + len * 0.15, 0.072, 0.068, 0.050, 6, 10);
+      B.rubber.addCylinder([-cabW * 0.38, cabFloorY + 0.16 + seatBackH * 0.45, zCtr + len * 0.16], [cabW * 0.38, cabFloorY + 0.16 + seatBackH * 0.45, zCtr + len * 0.16], seatBackH * 0.40, seatBackH * 0.40, 12, true);
+      B.carbon.addSphere(-cabW * 0.26, cabFloorY + 0.16 + seatBackH * 0.82, zCtr + len * 0.16, 0.076, 0.072, 0.052, 6, 10);
+      B.carbon.addSphere( cabW * 0.26, cabFloorY + 0.16 + seatBackH * 0.82, zCtr + len * 0.16, 0.076, 0.072, 0.052, 6, 10);
     }
 
     if (isNpc) {
