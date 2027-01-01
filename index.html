@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>APEX TUNNEL — Hyper-Scooter &amp; Saloon Atelier</title>
+  <title>NoHesiLoops — Hyper-Scooter &amp; Sports Car Tunnel Racer</title>
   <style>
     :root {
       --bg: #07080a;
@@ -413,7 +413,19 @@
     #hud-mp-board {
       position: absolute; top: 76px; left: 22px;
       display: flex; flex-direction: column; gap: 5px;
-      min-width: 210px; pointer-events: none;
+      min-width: 210px; pointer-events: auto; z-index: 12;
+    }
+    .mp-col-toggle {
+      align-self: flex-start; margin-top: 3px;
+      padding: 5px 10px; border-radius: 6px; cursor: pointer;
+      font-size: 9.5px; font-weight: 800; letter-spacing: 0.16em;
+      background: rgba(8, 10, 16, 0.82); color: #4ade80;
+      border: 1px solid rgba(74, 222, 128, 0.45);
+      backdrop-filter: blur(8px); transition: all 0.18s ease;
+    }
+    .mp-col-toggle.on {
+      color: #fb7185; border-color: rgba(251, 113, 133, 0.55);
+      background: rgba(244, 63, 94, 0.16);
     }
     .mp-hud-row {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -469,8 +481,8 @@
           <path d="M13 38C13 24 18 17 24 17C30 17 35 24 35 38" stroke="#e8a857" stroke-width="1.6"/>
           <line x1="24" y1="22" x2="24" y2="39" stroke="#ff5e2b" stroke-width="2"/>
         </svg>
-        <div class="load-wordmark">APEX TUNNEL</div>
-        <div class="load-sub">Hyper-Scooter &amp; Sports Saloon Atelier</div>
+        <div class="load-wordmark">NoHesiLoops</div>
+        <div class="load-sub">Hyper-Scooter &amp; Sports Saloon Tunnel Racer</div>
       </div>
       <div class="load-bar-wrap">
         <div class="load-bar-track"><div id="load-fill" class="load-bar-fill"></div></div>
@@ -498,7 +510,7 @@
             <path d="M14 38C14 24 18 18 24 18C30 18 34 24 34 38" stroke="#e8a857" stroke-width="2.4"/>
           </svg>
           <div>
-            <div class="brand-name">APEX TUNNEL</div>
+            <div class="brand-name">NoHesiLoops</div>
             <div class="brand-edition">NOCTURNE EDITION</div>
           </div>
         </div>
@@ -653,7 +665,10 @@
         </div>
       </div>
 
-      <div id="hud-mp-board" class="hidden"></div>
+      <div id="hud-mp-board" class="hidden">
+        <div id="hud-mp-rows" style="display:flex;flex-direction:column;gap:5px;pointer-events:none;"></div>
+        <button id="btn-mp-col-hud" class="mp-col-toggle mono" type="button" title="Toggle player-to-player collision">MP COLLISION: OFF</button>
+      </div>
 
       <div id="hud-zone-banner" class="hud-zone-banner">
         <div style="font-size:9px;font-weight:700;letter-spacing:0.28em;color:var(--gold);">TUNNEL SECTOR</div>
@@ -868,6 +883,9 @@
             </div>
 
             <div class="mp-row">
+              <button id="btn-mp-col-lobby" class="btn btn-sm" type="button">Player Collision: OFF (Ghost)</button>
+            </div>
+            <div class="mp-row">
               <button id="btn-mp-start" class="btn btn-primary" style="flex:1;" type="button">Start Multiplayer Race →</button>
               <button id="btn-mp-leave" class="btn" type="button">Leave Lobby</button>
             </div>
@@ -981,7 +999,7 @@
             const gapTxt = r.isMe ? `${r.kmh} KM/H` : (r.alive ? `${r.gapM >= 0 ? '+' : ''}${r.gapM}M · ${r.kmh}` : 'CRASHED');
             html += `<div class="mp-hud-row${r.isMe ? ' me' : ''}${r.alive ? '' : ' out'}"><span>#${i + 1} ${r.name}</span><span class="mono" style="color:${r.isMe ? 'var(--gold)' : '#cbd5e1'}">${gapTxt}</span></div>`;
           }
-          board.innerHTML = html;
+          $('hud-mp-rows').innerHTML = html;
         } else {
           $('hud-mp-board').classList.add('hidden');
         }
@@ -1420,6 +1438,21 @@
     $('btn-mp-leave').addEventListener('click', () => {
       if (window.TRMulti) window.TRMulti.leave();
     });
+    function toggleMpCollision() {
+      const next = !engine.getMpCollision();
+      engine.setMpCollision(next);
+      const hudBtn = $('btn-mp-col-hud');
+      const lobBtn = $('btn-mp-col-lobby');
+      if (hudBtn) {
+        hudBtn.textContent = next ? 'MP COLLISION: ON' : 'MP COLLISION: OFF';
+        hudBtn.classList.toggle('on', next);
+      }
+      if (lobBtn) {
+        lobBtn.textContent = next ? 'Player Collision: ON (Contact)' : 'Player Collision: OFF (Ghost)';
+      }
+    }
+    $('btn-mp-col-hud').addEventListener('click', (e) => { e.stopPropagation(); toggleMpCollision(); canvas.focus(); });
+    $('btn-mp-col-lobby').addEventListener('click', toggleMpCollision);
 
     function openSettingsStandalone() {
       settingsOpenedFromPause = false;
