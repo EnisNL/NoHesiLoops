@@ -617,6 +617,7 @@ window.TRGame = (() => {
     // ---------------- Game State ----------------
     let mode = MODE.LOADING;
     let camMode = 0; // 0 = 1st-Person Cockpit, 1 = Low Hood/Bumper Cam, 2 = 3rd-Person Chase Cam (Press C to cycle!)
+    let chaseCamX = 0; // Smooth lateral gimbal lag for outside 3rd-person camera so the car visibly swirls left & right!
     let mpCollision = false; // Multiplayer player-to-player collision toggle (default OFF = ghost racing!)
     let time = 0;
     let dirtyStaticFrame = true;
@@ -1001,6 +1002,8 @@ window.TRGame = (() => {
         player.vx += (steer * maxLat - player.vx) * Math.min(1, dt * (steer !== 0 ? 5.6 : 6.4));
       }
       player.x += player.vx * dt;
+      chaseCamX += (player.x - chaseCamX) * Math.min(1, dt * 7.5);
+      if (Math.abs(player.x - chaseCamX) > 0.65) chaseCamX = player.x - Math.sign(player.x - chaseCamX) * 0.65;
 
       const limit = getWallHalfW() - (isCar ? 0.90 : 0.30);
       if (player.x < -limit) { player.x = -limit; player.vx = Math.max(0, player.vx); }
@@ -2202,7 +2205,7 @@ window.TRGame = (() => {
             const bobY = Math.sin(player.bob) * (isCar ? 0.0035 : 0.007) + vibY + (isCar ? (player.suspY || 0) : 0);
             if (isCar) {
               if (camMode === 2) {
-                drawPlayerCarAt(u, player.x + vibX, bobY, 0, player.pitch, player.yaw, player.lean + vibRoll * 0.4, player.wheelRot, -player.steerWheelRot * 0.42, player.speed, player.braking);
+                drawPlayerCarAt(u, player.x + vibX, bobY, 0, player.pitch, player.yaw * 0.42, player.lean + vibRoll * 0.4, player.wheelRot, -player.steerWheelRot * 0.48, player.speed, player.braking);
               } else {
                 drawCarCockpitAt(activePBR, viewProj, camPos, clipPlaneY, curveVal, player.x + vibX, bobY, 0, player.pitch, player.yaw, player.lean + vibRoll * 0.4, directOut);
               }
@@ -2583,11 +2586,11 @@ window.TRGame = (() => {
         const drvX = -0.34;
         const bobY = Math.sin(player.bob) * 0.004;
         if (camMode === 2) {
-          // Rock-steady gimbal-locked 3rd-Person Chase Camera (perfectly level horizon, zero wobble or yaw-whip!)
-          camOut.eye[0] = player.x;
+          // Rock-steady gimbal-locked 3rd-Person Chase Camera with silky lateral trail so the car visibly swirls left & right!
+          camOut.eye[0] = chaseCamX;
           camOut.eye[1] = 1.94;
           camOut.eye[2] = 5.05;
-          camOut.target[0] = player.x + curveCurrent * 0.12;
+          camOut.target[0] = chaseCamX + (player.x - chaseCamX) * 0.35 + curveCurrent * 0.12;
           camOut.target[1] = 0.96;
           camOut.target[2] = -14.0;
         } else if (camMode === 1) {
@@ -2619,10 +2622,10 @@ window.TRGame = (() => {
 
       if (camMode === 2) {
         // Rock-steady gimbal-locked 3rd-Person Chase Camera behind the scooter & motorcyclist!
-        camOut.eye[0] = player.x;
+        camOut.eye[0] = chaseCamX;
         camOut.eye[1] = 1.98;
         camOut.eye[2] = 3.25;
-        camOut.target[0] = player.x + curveCurrent * 0.12;
+        camOut.target[0] = chaseCamX + (player.x - chaseCamX) * 0.35 + curveCurrent * 0.12;
         camOut.target[1] = 1.12;
         camOut.target[2] = -14.0;
       } else if (camMode === 1) {
@@ -2902,6 +2905,7 @@ window.TRGame = (() => {
         player.x = laneX(startLanes[myIdx % 4]);
       }
       mode = MODE.PLAY;
+      chaseCamX = player.x;
       lastTftDraw = -1;
       lastTftKmh = -1;
       lastTftKey = '';
