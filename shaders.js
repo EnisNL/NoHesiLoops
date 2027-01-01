@@ -372,15 +372,9 @@ window.TRShaders = (() => {
       bumpH = (1.0 - grout) * 0.48;
       bumpStrength = 0.18;
     } else if (fullDetail && uTilePattern >= 1.5 && uTilePattern < 2.5) {
-      // 2: Smooth anti-aliased 3K woven carbon fiber with subtle micro-scuffs
-      vec2 cuv = vUv * 28.0;
-      float fade = 1.0 - smoothstep(0.5, 2.2, length(fwidth(cuv)));
-      float weave = (sin(cuv.x + cuv.y) * sin(cuv.x - cuv.y)) * fade;
-      float sc = (vDist < 12.0) ? scratchMask(vUv + vWorldPos.xz * 0.35, 0.75) : 0.0;
-      albedo = albedo * (0.86 + 0.22 * weave) + vec3(0.06) * sc;
-      roughness = clamp(roughness + weave * 0.08 + sc * 0.22, 0.12, 0.72);
-      bumpH = weave * 0.22 - sc * 0.28;
-      bumpStrength = 0.12;
+      // 2: Silky Satin-Gloss Forged Carbon (zero moire lines, zero pixel shimmer, max FPS!)
+      albedo *= 0.88;
+      roughness = clamp(roughness * 0.90, 0.14, 0.42);
     } else if (fullDetail && uTilePattern >= 2.5 && uTilePattern < 3.5) {
       // 3: Smooth cast highway concrete with formwork seams & exhaust soot
       vec2 cpos = vec2((vWorldPos.z - uTunnelScroll) * 1.1, vWorldPos.y * 1.3);
@@ -402,41 +396,15 @@ window.TRShaders = (() => {
       bumpH = rib * 0.36 - seam * 0.28;
       bumpStrength = 0.18;
     } else if (fullDetail && uTilePattern >= 4.5 && uTilePattern < 5.5) {
-      // 5: Smooth Anti-Aliased Chevron Rubber Tire Tread + Rotational Spun-Tire Motion Blur!
-      vec2 tuv = vec2(vUv.x * 24.0, vUv.y * 10.0);
-      float fade = 1.0 - smoothstep(0.4, 1.8, length(fwidth(tuv)));
-      float centerDist = abs(vUv.y - 0.5) * 2.0;
-      float chevron = sin(tuv.x * 3.14159 + abs(vUv.y - 0.5) * 12.0);
-      float groove = mix(0.65, smoothstep(-0.32, 0.18, chevron), fade);
-      float centerChannel = mix(1.0, smoothstep(0.05, 0.14, abs(vUv.y - 0.5)) * smoothstep(0.23, 0.30, abs(abs(vUv.y - 0.5) - 0.22)), fade);
-      float staticTread = groove * centerChannel;
-      // Circumferential rotational motion blur streaks when spinning fast!
-      float spunStreak = 0.56 + 0.16 * sin(centerDist * 22.0) + 0.08 * sin(tuv.x * 1.5);
-      float treadBlock = mix(staticTread, spunStreak, uWheelBlur * 0.78);
-      float roadDust = (1.0 - centerDist * 0.65) * 0.048 * treadBlock;
-      albedo = albedo * (0.58 + 0.52 * treadBlock) + vec3(roadDust * 0.85, roadDust * 0.82, roadDust * 0.78) + vec3(0.028) * uWheelBlur * smoothstep(0.4, 0.9, centerDist);
-      roughness = clamp(mix(0.68 + (1.0 - treadBlock) * 0.22, 0.54, uWheelBlur * 0.6), 0.44, 0.96);
-      bumpH = treadBlock * 0.50;
-      bumpStrength = 0.24 * (1.0 - uWheelBlur * 0.75);
+      // 5: Smooth Matte Jet-Black Rubber & Spinning Tires (zero striped moire lines!)
+      roughness = clamp(mix(0.86, 0.58, uWheelBlur * 0.65), 0.50, 0.95);
     } else if (fullDetail && uTilePattern >= 5.5 && uTilePattern < 6.5) {
-      // 6: Brushed & Scratched Anodized CNC Metal / Industrial Steel
-      vec2 muv = vUv * 2.0 + vWorldPos.xy * 1.4 + vWorldPos.yz * 0.7;
-      float brush = vnoise(vec2(muv.x * 34.0, muv.y * 4.5));
-      float sc = (vDist < 12.0) ? scratchMask(muv, 1.15) : 0.0;
-      albedo = mix(albedo * (0.88 + brush * 0.20), vec3(0.84, 0.87, 0.92), sc * 0.48);
-      roughness = clamp(roughness + (1.0 - brush) * 0.10 - sc * 0.10, 0.08, 0.74);
-      metallic = clamp(metallic + sc * 0.14, 0.0, 1.0);
-      bumpH = brush * 0.12 - sc * 0.32;
-      bumpStrength = 0.14;
+      // 6: Vivid Anodized Aluminum / Painted Calipers (silky smooth, zero noisy scratch lines!)
+      roughness = clamp(roughness * 0.88, 0.10, 0.34);
     } else if (fullDetail && uTilePattern >= 6.5 && uTilePattern < 7.5) {
-      // 7: Polished Chrome / Exhaust / Diamond-Cut Alloy Rims (with Spun-Alloy Rotational Blur!)
-      vec2 muv = vUv * 2.2 + vWorldPos.xz * 1.5;
-      float sc = (vDist < 10.0 && uWheelBlur < 0.2) ? scratchMask(muv, 1.05) : 0.0;
-      float spunRim = 0.92 + 0.12 * sin(vUv.y * 38.0);
-      albedo = albedo * mix(1.0 - sc * 0.10, spunRim, uWheelBlur * 0.72) + vec3(0.08) * sc;
-      roughness = clamp(mix(roughness + sc * 0.22, 0.28, uWheelBlur * 0.65), 0.05, 0.56);
-      bumpH = -sc * 0.25;
-      bumpStrength = 0.12 * (1.0 - uWheelBlur * 0.8);
+      // 7: Mirror-Polished Chrome & Diamond-Cut Alloy Rims (clean, silky, zero lines!)
+      albedo *= (1.0 + 0.05 * uWheelBlur);
+      roughness = clamp(roughness * (1.0 - uWheelBlur * 0.25), 0.05, 0.18);
     } else if (fullDetail && uTilePattern >= 7.5 && uTilePattern < 8.5) {
       // 8: Pure Silky Mirror-Smooth Double-Coat Automotive Paint (zero scratch/bump line artifacts at any view angle!)
       bumpH = 0.0;
