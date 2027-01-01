@@ -1759,10 +1759,10 @@ window.TRGame = (() => {
         gl.useProgram(activePBR.prog);
       }
 
-      // 2. Rotating Flat-Bottom Sports Steering Wheel + Left Gloved Hand (parented rigidly to mCockpitMat so it NEVER detaches from the steering rod!)
+      // 2. Rotating Flat-Bottom Sports Steering Wheel + Left Gloved Hand (upright wTilt=0.05 so speedometer is 100% unobstructed!)
       const w = ck.wheel;
       const wp = ck.wheelPos;
-      const wTilt = 0.26;
+      const wTilt = 0.05;
       const wRotZ = player.steerWheelRot;
       setChildModelMatrix(u, mCockpitMat, wp[0], wp[1], wp[2], wTilt, 0, wRotZ);
       if (w.rubber)    { setMat(u, C_SC_RUBBER, 0.04, 0.84, 0.0, 0.08, C_ONE, C_ZERO, 0.0, 0.0, 5.0); drawMesh(w.rubber); }
@@ -2039,9 +2039,11 @@ window.TRGame = (() => {
         gl.uniform4fv(u.uWheelExtra, C_WHEEL_OFF);
       }
       if (u.uWheelBlur) gl.uniform1f(u.uWheelBlur, 0.0);
+      if (u.uBlurMask)  gl.uniform1f(u.uBlurMask, 1.0);
 
-      // FRONT-TO-BACK EARLY-Z ORDER #1: Player Vehicle (Scooter + Dirt-Helmet Rider OR Sports Saloon Car / Cockpit!)
+      // FRONT-TO-BACK EARLY-Z ORDER #1: Player Vehicle (uBlurMask=0.0 keeps our car/cockpit/scooter 100% crystal clear while surroundings motion-blur!)
       if (!isMirror) {
+        if (u.uBlurMask) gl.uniform1f(u.uBlurMask, 0.0);
         const isCar = isCarMode();
         gl.uniform1f(u.uTruckShadow, nearTruckShadow);
         if (inShowroom) {
@@ -2078,6 +2080,7 @@ window.TRGame = (() => {
           }
         }
         gl.uniform1f(u.uTruckShadow, 0.0);
+        if (u.uBlurMask) gl.uniform1f(u.uBlurMask, 1.0);
       }
 
       // FRONT-TO-BACK EARLY-Z ORDER #2: Police Interceptor & Sorted Traffic Cars (with Distance Bucket LOD!)
@@ -2332,7 +2335,7 @@ window.TRGame = (() => {
         gl.uniform1f(vu.uTime, time);
 
         gl.enable(gl.BLEND);
-        gl.blendFunc(gl.ONE, gl.ONE);
+        gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
         gl.depthMask(false);
         gl.disable(gl.CULL_FACE);
 
