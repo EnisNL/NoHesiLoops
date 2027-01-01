@@ -2485,14 +2485,14 @@ window.TRGame = (() => {
           camOut.target[1] = 0.96 + player.pitch * 1.3;
           camOut.target[2] = -16.0;
         } else {
-          // 1st-Person Luxury Cockpit Cam (customizable height & forward/back seat position!)
+          // 1st-Person Luxury Cockpit Cam (clear view over wheel & dash + customizable height & forward/back seat position!)
           const fpvY = typeof settings.fpvHeight === 'number' ? settings.fpvHeight : 0.0;
           const fpvZ = typeof settings.fpvDepth === 'number' ? settings.fpvDepth : 0.0;
           camOut.eye[0] = player.x + drvX + sx;
-          camOut.eye[1] = 1.125 + fpvY + bobY - player.accelBlend * 0.008 + sy;
-          camOut.eye[2] = -0.02 - fpvZ + player.accelBlend * 0.018 - player.brakeBlend * 0.018;
+          camOut.eye[1] = 1.19 + fpvY + bobY - player.accelBlend * 0.008 + sy;
+          camOut.eye[2] = -0.08 - fpvZ + player.accelBlend * 0.018 - player.brakeBlend * 0.018;
           camOut.target[0] = player.x + drvX + 0.07 - Math.sin(player.yaw) * 15.0 + curveCurrent * 0.22;
-          camOut.target[1] = 0.995 + fpvY * 0.85 + player.pitch * 1.4;
+          camOut.target[1] = 1.04 + fpvY * 0.65 + player.pitch * 1.4;
           camOut.target[2] = -16.0;
         }
         camOut.fov = fovDeg * Math.PI / 180;
