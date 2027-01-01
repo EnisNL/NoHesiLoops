@@ -376,7 +376,7 @@ window.TRGame = (() => {
         c.fillText('98.7', ox + 14, 52);
         c.fillStyle = '#e8a857';
         c.font = '800 11px system-ui, sans-serif';
-        c.fillText('APEX TUNNEL FM', ox + 76, 46);
+        c.fillText('NOHESILOOPS FM', ox + 76, 46);
         c.fillStyle = '#94a3b8';
         c.font = '600 10px system-ui, sans-serif';
         c.fillText('NOW: NIGHT DRIVE (SYNTH)', ox + 76, 60);
@@ -613,6 +613,7 @@ window.TRGame = (() => {
     // ---------------- Game State ----------------
     let mode = MODE.LOADING;
     let camMode = 0; // 0 = 1st-Person Cockpit, 1 = Low Hood/Bumper Cam, 2 = 3rd-Person Chase Cam (Press C to cycle!)
+    let mpCollision = false; // Multiplayer player-to-player collision toggle (default OFF = ghost racing!)
     let time = 0;
     let dirtyStaticFrame = true;
     let lastReflTime = -1;
@@ -1085,9 +1086,15 @@ window.TRGame = (() => {
         const gearStep = Math.max(30, sc.topKmh / 7.4);
         const curGear = Math.max(1, Math.min(8, Math.floor(player.kmh / gearStep) + 1));
         if (curGear !== player.gear && player.kmh > 14) {
-          player.shiftDir = curGear > player.gear ? 1 : -1;
+          const upshift = curGear > player.gear;
+          player.shiftDir = upshift ? 1 : -1;
           player.gear = curGear;
           player.shiftAnim = 1.0;
+          if (upshift && window.TRAudio.playGearShift) {
+            const hasTurbo = (custom.carId === 'stuttgart-c63' || custom.carId === 'ingolstadt-rs5');
+            const isEv = (custom.carId === 'modena-giulia' || custom.carId === 'affalterbach-m5cs');
+            window.TRAudio.playGearShift(hasTurbo, isEv);
+          }
         }
         if (player.shiftAnim > 0) {
           player.shiftAnim = Math.max(0, player.shiftAnim - dt * 1.85);
@@ -1508,10 +1515,31 @@ window.TRGame = (() => {
           steer: isCar ? -player.steerWheelRot * 0.42 : 0,
           braking: player.braking, alive: player.hp > 0, score
         });
+        // Optional Player-to-Player Collision (OFF by default — toggleable anytime in the corner!)
+        if (mpCollision && player.invuln <= 0) {
+          for (const r of window.TRMulti.getRemoteStates().values()) {
+            if (!r.inRace || !r.alive) continue;
+            const relZ = distance - r.dist;
+            const rHW = r.vehicleType === 'car' ? 0.72 : 0.28;
+            const rHL = r.vehicleType === 'car' ? 1.85 : 0.65;
+            if (Math.abs(relZ) < (SCOOTER_HALF_L + rHL) && Math.abs(player.x - r.x) < (SCOOTER_HALF_W + rHW)) {
+              // Clean side-bump push away without instant cheap wipeout!
+              const pushDir = player.x >= r.x ? 1 : -1;
+              player.x += pushDir * 0.42;
+              player.vx = pushDir * 4.5;
+              player.kmh = Math.max(25, player.kmh * 0.88);
+              shakeTime = 0.22; shakeMag = 0.035;
+              window.TRAudio.playCrash(false);
+              uiCallbacks.onPopup('RIVAL CONTACT', 'RUBBING IS RACING', '#fb7185');
+              player.invuln = 0.45;
+              break;
+            }
+          }
+        }
       }
 
       const policeProx = police.active ? Math.max(0.14, Math.min(1.0, 1.0 - police.z / 58.0)) : 0.0;
-      window.TRAudio.updateEngine(player.kmh, player.accelerating && player.kmh > 100, settings.wetness, true, player.rumble, policeProx, dt, isCar);
+      window.TRAudio.updateEngine(player.kmh, player.accelerating, settings.wetness, true, player.rumble, policeProx, dt, isCar, custom.carId, player.braking);
       const hudDist = Math.floor(distance);
       const hudPolDist = Math.max(0, Math.round(police.z));
       const hudPolPhase = Math.floor(time * 9.5) % 2;
@@ -2923,6 +2951,8 @@ window.TRGame = (() => {
       initResources, startRace, openMenu, openGarage, togglePause,
       applyPreset, updateSetting, updateCustom,
       setGarageExploded, focusGaragePart, upgradePart, isCarMode,
+      setMpCollision: (v) => { mpCollision = Boolean(v); },
+      getMpCollision: () => mpCollision,
       setTouchGas: (v) => { touchGas = v; },
       setTouchBrake: (v) => { touchBrake = v; },
       getSettings: () => settings,
