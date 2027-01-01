@@ -773,11 +773,11 @@ window.TRShaders = (() => {
 
       shadowOcc = max(shadowOcc, max(coreSh, cast0));
 
-      // 3) Real Car Crimson Taillight Pool BEHIND + Dual Xenon Headlight Cones AHEAD on the wet asphalt (Player Car & NPCs!)
+      // 3) Subtle Bumper-Close Taillight Bounce (bright crimson glow stays inside the taillight lenses!) + Dual Xenon Headlight Cones AHEAD
       if (sb.w > 1.2) {
-        vec2 rearDiff = vec2((vWorldRoadX - sb.x) * 0.85, (vWorldPos.z - (sb.y + sb.w + 1.35)) * 0.42);
-        float rearGlow = exp(-dot(rearDiff, rearDiff) * 0.46) * (0.52 + wet * 0.92);
-        carLightBounce += vec3(1.0, 0.08, 0.09) * rearGlow * 1.25;
+        vec2 rearDiff = vec2((vWorldRoadX - sb.x) * 1.35, (vWorldPos.z - (sb.y + sb.w + 0.45)) * 1.15);
+        float rearGlow = exp(-dot(rearDiff, rearDiff) * 1.85) * (0.20 + wet * 0.45);
+        carLightBounce += vec3(1.0, 0.08, 0.09) * rearGlow * 0.16;
 
         float frontZ = (sb.y - sb.w) - vWorldPos.z;
         if (frontZ > 0.0 && frontZ < 15.0) {
@@ -834,8 +834,8 @@ window.TRShaders = (() => {
 
     vec2 ugDiff = vWorldPos.xz - uUnderglowPos.xz;
     float ugDist2 = dot(ugDiff, ugDiff);
-    float ugPool = exp(-ugDist2 * 0.52) * (0.45 + wet * 0.80);
-    directLight += uUnderglowColor * ugPool * 0.48;
+    float ugPool = exp(-ugDist2 * 0.95) * (0.35 + wet * 0.55);
+    directLight += uUnderglowColor * ugPool * 0.24;
 
     // Flashing red/blue police strobe reflection pool across the wet asphalt behind you!
     if (dot(uPoliceColor, uPoliceColor) > 0.01) {
