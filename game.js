@@ -1333,23 +1333,27 @@ window.TRGame = (() => {
 
         if (!v.nearMissed && v.z + v.lenR > -0.5 && v.z - v.lenF < 0.5) {
           const gap = latDist - hitDistW;
-          if (gap > 0 && gap < 1.15 && player.invuln <= 0 && Math.abs(player.speed - v.speed) > 2.0) {
+          if (gap > 0 && gap < 1.22 && player.invuln <= 0 && Math.abs(player.speed - v.speed) > 2.0) {
             v.nearMissed = true;
             nearMisses += 1;
             combo = Math.min(12, combo + 1);
             maxCombo = Math.max(maxCombo, combo);
-            comboTimer = 4.0;
-            const insane = gap < 0.48;
-            const bonus = Math.round((insane ? 220 : 120) * combo);
+            comboTimer = 4.4;
+            const insane = gap < 0.50;
+            const bonus = Math.round((insane ? 260 : 140) * combo);
             score += bonus;
-            window.TRAudio.playWhoosh(insane ? 1.4 : 1.0, v.isTruck);
+            // Slipstream Adrenaline Surge: razor-close passes kick your momentum forward + subtle camera thrill!
+            if (player.accelerating) {
+              const surge = insane ? (isCar ? 4.8 : 3.2) : (isCar ? 2.4 : 1.6);
+              player.kmh = Math.min(overdriveTopKmh + 4, player.kmh + surge);
+            }
+            if (insane) { shakeTime = Math.max(shakeTime, 0.14); shakeMag = Math.max(shakeMag, 0.014); }
+            window.TRAudio.playWhoosh(insane ? 1.45 : 1.0, v.isTruck);
             window.TRAudio.playNearMiss(combo);
-            if ((v.isTruck && gap < 0.74) || (insane && Math.random() < 0.45)) window.TRAudio.playHorn(v.isTruck);
-            uiCallbacks.onPopup(
-              insane ? 'RAZOR SPLIT' : (v.isTruck ? 'TRUCK PASS' : 'CLOSE PASS'),
-              `+${bonus}  ×${combo}`,
-              insane ? '#e8a857' : '#f4f1ea'
-            );
+            if ((v.isTruck && gap < 0.78) || (insane && Math.random() < 0.45)) window.TRAudio.playHorn(v.isTruck);
+            const title = combo >= 10 ? 'GODLIKE CHAIN' : (combo >= 5 ? 'APEX STREAK' : (insane ? 'RAZOR SPLIT' : (v.isTruck ? 'TRUCK SLIPSTREAM' : 'CLOSE PASS')));
+            const col = combo >= 5 ? '#38bdf8' : (insane ? '#e8a857' : '#f4f1ea');
+            uiCallbacks.onPopup(title, `+${bonus}  ×${combo}`, col);
           }
         }
 
