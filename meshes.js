@@ -100,7 +100,7 @@ window.TRMeshes = (() => {
     }
   ];
 
-  // ---------------- 5 Photorealistic Real-World 3D Cars (First Car: 170 km/h -> Flagship: 260 km/h!) ----------------
+  // ---------------- 5 Photorealistic Real-World 3D Cars (Authentic Real-Life Specs!) ----------------
   const CAR_CATALOG = [
     {
       id: 'bavaria-m340i',
@@ -109,11 +109,11 @@ window.TRMeshes = (() => {
       price: '$182,900',
       power: '502 HP · 4.0L Flat-6',
       voltage: '7-SPD PDK',
-      tagline: 'Naturally aspirated 9,000 RPM track-bred 992 GT3 with swan-neck carbon wing and surgical steering precision.',
-      topKmh: 170,
-      accelFactor: 1.00,
-      handling: 1.12,
-      stats: { speed: 66, accel: 76, handling: 94, stability: 92 },
+      tagline: 'Naturally aspirated 9,000 RPM 992 GT3 — 0–100 in 3.4s, 318 km/h top speed, razor-sharp track handling.',
+      topKmh: 318,
+      accelFactor: 1.36,
+      handling: 1.18,
+      stats: { speed: 96, accel: 92, handling: 99, stability: 96 },
       defaultPaint: 'glacier',
       defaultTrim: '#ef4444',
       defaultLed: '#00f0ff',
@@ -126,11 +126,11 @@ window.TRMeshes = (() => {
       price: '$186,000',
       power: '577 HP · 4.0L V8 Biturbo',
       voltage: '9-SPD AMG',
-      tagline: 'Iconic hand-built V8 Biturbo AMG G-Wagon with flared arches, AMG rims and commanding tunnel presence.',
-      topKmh: 195,
-      accelFactor: 1.16,
-      handling: 1.00,
-      stats: { speed: 76, accel: 83, handling: 85, stability: 94 },
+      tagline: 'Hand-built V8 Biturbo G-Wagon — 0–100 in 4.3s, 240 km/h AMG Driver’s Package, heavy commanding SUV stance.',
+      topKmh: 240,
+      accelFactor: 1.14,
+      handling: 0.94,
+      stats: { speed: 74, accel: 82, handling: 76, stability: 90 },
       defaultPaint: 'gunmetal',
       defaultTrim: '#ef4444',
       defaultLed: '#ff6a00',
@@ -140,14 +140,14 @@ window.TRMeshes = (() => {
       id: 'ingolstadt-rs5',
       name: 'Apex Concept GT',
       brand: 'Apex Design',
-      price: '$210,000',
-      power: '620 HP · Twin-Turbo V8',
+      price: '$295,000',
+      power: '720 HP · Twin-Turbo V8',
       voltage: '8-SPD DCT',
-      tagline: 'Low-slung sculpted concept grand tourer with razor-sharp aero bodywork and effortless high-speed stability.',
-      topKmh: 215,
-      accelFactor: 1.24,
-      handling: 1.12,
-      stats: { speed: 84, accel: 88, handling: 94, stability: 96 },
+      tagline: 'Low-slung flagship supercar — 0–100 in 2.9s, 330 km/h top speed, active aero downforce and track-flat cornering.',
+      topKmh: 330,
+      accelFactor: 1.48,
+      handling: 1.20,
+      stats: { speed: 100, accel: 98, handling: 98, stability: 99 },
       defaultPaint: 'crimson',
       defaultTrim: '#f97316',
       defaultLed: '#ff2638',
@@ -155,16 +155,16 @@ window.TRMeshes = (() => {
     },
     {
       id: 'modena-giulia',
-      name: '2025 Apex YU7 GT',
-      brand: 'Apex',
-      price: '$124,000',
-      power: '680 HP · Dual-Motor AWD',
-      voltage: '800V AWD',
-      tagline: 'Sculpted exotic-proportioned performance crossover with instant electric torque and all-weather Autobahn grip.',
-      topKmh: 235,
-      accelFactor: 1.36,
-      handling: 1.14,
-      stats: { speed: 91, accel: 94, handling: 95, stability: 95 },
+      name: '2025 Xiaomi YU7 Max',
+      brand: 'Xiaomi',
+      price: '$46,000',
+      power: '681 HP · Dual-Motor AWD',
+      voltage: '800V EV',
+      tagline: 'Real-spec dual-motor performance SUV — 0–100 in 3.23s, 253 km/h top speed, instant 800V electric torque.',
+      topKmh: 253,
+      accelFactor: 1.38,
+      handling: 1.06,
+      stats: { speed: 78, accel: 94, handling: 88, stability: 94 },
       defaultPaint: 'emerald',
       defaultTrim: '#eab308',
       defaultLed: '#22ff66',
@@ -172,16 +172,16 @@ window.TRMeshes = (() => {
     },
     {
       id: 'affalterbach-m5cs',
-      name: '2024 Apex SU7 Max GT',
-      brand: 'Apex',
-      price: '$142,000',
-      power: '673 HP · Hyper-Saloon AWD',
-      voltage: '800V AWD',
-      tagline: 'Ultra-sculpted flagship carbon-ceramic Autobahn hyper-saloon engineered to slice rush-hour tunnels at 260+ km/h.',
-      topKmh: 260,
-      accelFactor: 1.48,
-      handling: 1.16,
-      stats: { speed: 100, accel: 99, handling: 96, stability: 99 },
+      name: '2024 Xiaomi SU7 Max',
+      brand: 'Xiaomi',
+      price: '$42,000',
+      power: '663 HP · Dual-Motor AWD',
+      voltage: '800V EV',
+      tagline: 'Real-spec 800V electric sport saloon — 0–100 in 2.78s, 265 km/h top speed, blistering launch and AWD grip.',
+      topKmh: 265,
+      accelFactor: 1.46,
+      handling: 1.12,
+      stats: { speed: 82, accel: 99, handling: 93, stability: 96 },
       defaultPaint: 'cobalt',
       defaultTrim: '#eab308',
       defaultLed: '#00f0ff',
@@ -1624,8 +1624,8 @@ window.TRMeshes = (() => {
     const B = new Builder();
     const halfW = 8.85;
     const zNear = 84.0;   // Extends 84m behind player so live Rearview Mirror reflects full wet road & chasing cop car!
-    const zFar = -114.0;
-    const rows = 64, cols = 10;
+    const zFar = -196.0;  // Extended 196m forward render distance!
+    const rows = 72, cols = 10;
     const dz = (zFar - zNear) / rows, dx = (halfW * 2) / cols;
     for (let r = 0; r <= rows; r++) {
       const z = zNear + r * dz;
