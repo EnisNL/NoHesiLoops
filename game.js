@@ -95,6 +95,7 @@ window.TRGame = (() => {
     sedan:     { halfW: 0.89, lenF: 2.36, lenR: 2.38, cornerR: 0.22, minKmh: 80, maxKmh: 94,  isTruck: false },
     hatchback: { halfW: 0.84, lenF: 1.98, lenR: 2.02, cornerR: 0.22, minKmh: 76, maxKmh: 90,  isTruck: false },
     suv:       { halfW: 0.94, lenF: 2.40, lenR: 2.40, cornerR: 0.20, minKmh: 72, maxKmh: 85,  isTruck: false },
+    jeep2:     { halfW: 0.96, lenF: 2.22, lenR: 2.28, cornerR: 0.18, minKmh: 70, maxKmh: 84,  isTruck: false },
     van:       { halfW: 0.96, lenF: 2.58, lenR: 2.60, cornerR: 0.18, minKmh: 68, maxKmh: 79,  isTruck: false },
     box:       { halfW: 1.14, lenF: 3.62, lenR: 3.66, cornerR: 0.12, minKmh: 64, maxKmh: 74,  isTruck: true },
     semi:      { halfW: 1.21, lenF: 7.42, lenR: 7.60, cornerR: 0.12, minKmh: 58, maxKmh: 68,  isTruck: true }
@@ -441,7 +442,8 @@ window.TRGame = (() => {
     let postVao;
     let scooterMeshes = {}, scooterPartMeshes = {}, riderMeshes = {}, vehicleMeshes = {};
     let playerCarMeshes = {}, carCockpitMeshes = {};
-    let tunnelMesh, roadMesh, volConeMesh;
+    let tunnelMesh, roadMesh, volConeMesh, exhaustFlameMesh;
+    let menuZoomBoost = 0;
     let lastDirectMode = false;
 
     const fbos = { msaa: null, scene: null, refl: null, mirror: null, bloomA: null, bloomB: null };
@@ -586,10 +588,12 @@ window.TRGame = (() => {
           vehicleMeshes.sedan     = window.TRMeshes.buildSedan(gl);
           vehicleMeshes.hatchback = window.TRMeshes.buildHatchback(gl);
           vehicleMeshes.suv       = window.TRMeshes.buildSUV(gl);
+          vehicleMeshes.jeep2     = window.TRMeshes.buildJeep2(gl);
           vehicleMeshes.van       = window.TRMeshes.buildVan(gl);
           vehicleMeshes.box       = window.TRMeshes.buildBoxTruck(gl);
           vehicleMeshes.semi      = window.TRMeshes.buildSemiTruck(gl);
           vehicleMeshes.police    = window.TRMeshes.buildPoliceCar(gl);
+          exhaustFlameMesh        = window.TRMeshes.buildExhaustFlame(gl);
         }],
         ['Building Detailed Highway Tunnel & Planar Reflection Buffers...', () => {
           tunnelMesh = window.TRMeshes.buildTunnelSegment(gl);
@@ -687,7 +691,7 @@ window.TRGame = (() => {
         lean: 0, yaw: 0, pitch: 0, bob: 0,
         wheelRot: 0, steerWheelRot: 0, steerHold: 0,
         gear: isCar ? Math.max(1, Math.min(8, Math.floor(70 / 33) + 1)) : 1,
-        shiftAnim: 0, shiftDir: 1,
+        shiftAnim: 0, shiftDir: 1, flameTimer: 0, wasAccel: false,
         currentFov: settings.baseFov,
         brakeBlend: 0,
         accelBlend: 0,
@@ -757,21 +761,22 @@ window.TRGame = (() => {
       if (!type) {
         const r = Math.random();
         if (isRightLane) {
-          const truckChance = lane === 3 ? 0.64 : 0.38;
+          const truckChance = lane === 3 ? 0.60 : 0.34;
           if (r < truckChance * 0.56) type = 'semi';
           else if (r < truckChance) type = 'box';
-          else if (r < truckChance + 0.18) type = 'van';
-          else if (r < truckChance + 0.34) type = 'suv';
-          else if (r < truckChance + 0.48) type = 'sedan';
-          else if (r < truckChance + 0.58) type = 'muscle';
-          else type = 'supercar';
+          else if (r < truckChance + 0.16) type = 'van';
+          else if (r < truckChance + 0.30) type = 'suv';
+          else if (r < truckChance + 0.44) type = 'jeep2';
+          else if (r < truckChance + 0.62) type = 'sedan';
+          else if (r < truckChance + 0.80) type = 'hatchback';
+          else type = 'muscle';
         } else {
-          // Left lanes (0 & 1): mix of fast supercars/muscle coupes and cruising passenger cars (never trucks!)
-          if (r < 0.24) type = 'supercar';
-          else if (r < 0.44) type = 'muscle';
-          else if (r < 0.66) type = 'sedan';
-          else if (r < 0.80) type = 'hatchback';
-          else if (r < 0.92) type = 'suv';
+          // Left lanes (0 & 1): 3 distinct sedans (sedan, muscle, hatchback) + 2 distinct jeeps (suv, jeep2) + 1 van (never trucks!)
+          if (r < 0.24) type = 'sedan';
+          else if (r < 0.48) type = 'muscle';
+          else if (r < 0.68) type = 'hatchback';
+          else if (r < 0.80) type = 'suv';
+          else if (r < 0.92) type = 'jeep2';
           else type = 'van';
         }
       }
@@ -1081,21 +1086,32 @@ window.TRGame = (() => {
       player.speed = player.kmh / 3.6;
       const wheelR = isCar ? 0.35 : Math.max(0.10, sc.tireR || 0.15);
       player.wheelRot = (player.wheelRot + (player.speed / wheelR) * dt) % 628.3185;
-      // Live Automatic/Paddle Gear-Shift Hand Animation (scales smoothly across real-life top speeds up to 330 km/h!)
+      // Live Automatic/Paddle Gear-Shift Hand Animation + Assetto Corsa Exhaust Backfire Flames!
       if (isCar) {
         const gearStep = Math.max(30, sc.topKmh / 7.4);
         const curGear = Math.max(1, Math.min(8, Math.floor(player.kmh / gearStep) + 1));
+        const isEv = (custom.carId === 'modena-giulia' || custom.carId === 'affalterbach-m5cs');
+        const hasTurbo = (custom.carId === 'stuttgart-c63' || custom.carId === 'ingolstadt-rs5');
         if (curGear !== player.gear && player.kmh > 14) {
           const upshift = curGear > player.gear;
           player.shiftDir = upshift ? 1 : -1;
           player.gear = curGear;
           player.shiftAnim = 1.0;
-          if (upshift && window.TRAudio.playGearShift) {
-            const hasTurbo = (custom.carId === 'stuttgart-c63' || custom.carId === 'ingolstadt-rs5');
-            const isEv = (custom.carId === 'modena-giulia' || custom.carId === 'affalterbach-m5cs');
-            window.TRAudio.playGearShift(hasTurbo, isEv);
+          if (upshift && !isEv) {
+            player.flameTimer = 0.24;
+            if (window.TRAudio.playGearShift) window.TRAudio.playGearShift(hasTurbo, isEv);
           }
         }
+        // Off-throttle high-RPM backfire crackle & exhaust flames (Assetto Corsa style!)
+        if (!isEv && player.wasAccel && !player.accelerating && player.kmh > 95 && player.flameTimer <= 0.02) {
+          player.flameTimer = 0.28;
+          if (window.TRAudio.playBackfire) window.TRAudio.playBackfire(1.0);
+        } else if (!isEv && player.accelerating && player.kmh > 170 && player.flameTimer <= 0 && Math.random() < dt * 0.42) {
+          player.flameTimer = 0.16;
+          if (window.TRAudio.playBackfire) window.TRAudio.playBackfire(0.7);
+        }
+        player.wasAccel = player.accelerating;
+        if (player.flameTimer > 0) player.flameTimer = Math.max(0, player.flameTimer - dt);
         if (player.shiftAnim > 0) {
           player.shiftAnim = Math.max(0, player.shiftAnim - dt * 1.85);
         }
@@ -1794,7 +1810,25 @@ window.TRGame = (() => {
         setMat(u, C_CAR_GLASS, 0.05, 0.03, 1.0, 0.02, C_ONE, C_ZERO, 0.0, 0.0, 10.0);
         drawMesh(cm.glass);
       }
+      // Assetto Corsa-Style HDR Blue-Core / Orange-Jet Exhaust Backfire Flames!
+      if (!overrideCfg && exhaustFlameMesh && player.flameTimer > 0.005) {
+        const flick = 0.72 + 0.55 * Math.abs(Math.sin(time * 95.0));
+        const fScale = Math.min(1.25, (player.flameTimer / 0.22) * flick);
+        const pipes = carId === 'bavaria-m340i' ? [-0.14, 0.14] : [-0.56, 0.56];
+        const fZ = carId === 'bavaria-m340i' ? 2.02 : (carId === 'stuttgart-c63' ? 2.04 : 2.26);
+        const fY = carId === 'stuttgart-c63' ? 0.36 : 0.29;
+        for (const px of pipes) {
+          setModelMatrix(u, x + px, y + fY, z + fZ, rx, ry, rz, fScale, fScale, fScale * 1.15);
+          setMat(u, C_FLAME_OUT, 0.0, 0.4, 0.0, 0.08, C_ONE, C_FLAME_OUT, 18.0, 0.0, 0.0);
+          drawMesh(exhaustFlameMesh.outer);
+          setMat(u, C_FLAME_CORE, 0.0, 0.4, 0.0, 0.08, C_ONE, C_FLAME_CORE, 24.0, 0.0, 0.0);
+          drawMesh(exhaustFlameMesh.core);
+        }
+      }
     }
+
+    const C_FLAME_OUT  = new Float32Array([1.0, 0.36, 0.04]);
+    const C_FLAME_CORE = new Float32Array([0.55, 0.82, 1.0]);
 
     const mCockpitMat = M4.create();
     const mChildLocal = M4.create();
@@ -2498,7 +2532,7 @@ window.TRGame = (() => {
         let tx = mode === MODE.GARAGE ? (isCar ? 0.55 : 0.28) : 0.0;
         let ty = isCar ? 0.78 : (mode === MODE.GARAGE ? 0.72 : 0.88);
         let tz = isCar ? 0.0 : -0.05;
-        let wantDist = isCar ? (mode === MODE.GARAGE ? 4.85 : 5.35) : (mode === MODE.GARAGE ? (garageExploded ? 2.85 : 2.65) : 3.45);
+        let wantDist = isCar ? (mode === MODE.GARAGE ? 4.85 : (5.35 - menuZoomBoost * 1.15)) : (mode === MODE.GARAGE ? (garageExploded ? 2.85 : 2.65) : (3.45 - menuZoomBoost * 0.72));
         if (!isCar && mode === MODE.GARAGE && garageExploded && focusedPartId) {
           const cat = window.TRMeshes.UPGRADE_CATALOG.find(p => p.id === focusedPartId);
           if (cat) {
@@ -2952,6 +2986,7 @@ window.TRGame = (() => {
       setGarageExploded, focusGaragePart, upgradePart, isCarMode,
       setMpCollision: (v) => { mpCollision = Boolean(v); },
       getMpCollision: () => mpCollision,
+      setMenuZoom: (v) => { menuZoomBoost = v ? 1 : 0; dirtyStaticFrame = true; },
       setTouchGas: (v) => { touchGas = v; },
       setTouchBrake: (v) => { touchBrake = v; },
       getSettings: () => settings,
