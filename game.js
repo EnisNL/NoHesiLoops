@@ -127,6 +127,8 @@ window.TRGame = (() => {
       motionBlur: 0.85,          // Continuous customizable 0.0 .. 1.5
       fxaa: true,
       baseFov: 72,
+      fpvHeight: 0.0,            // 1st-person seat height offset in meters (-0.12 .. +0.24)
+      fpvDepth: 0.0,             // 1st-person seat forward/back offset in meters (-0.35 .. +0.35)
       dynamicFov: 'high',
       volumetricFog: true,
       showTelemetry: true,
@@ -2483,12 +2485,14 @@ window.TRGame = (() => {
           camOut.target[1] = 0.96 + player.pitch * 1.3;
           camOut.target[2] = -16.0;
         } else {
-          // 1st-Person Luxury Cockpit Cam (seated low inside bucket seat so you NEVER see above the roof on low sports cars!)
+          // 1st-Person Luxury Cockpit Cam (customizable height & forward/back seat position!)
+          const fpvY = typeof settings.fpvHeight === 'number' ? settings.fpvHeight : 0.0;
+          const fpvZ = typeof settings.fpvDepth === 'number' ? settings.fpvDepth : 0.0;
           camOut.eye[0] = player.x + drvX + sx;
-          camOut.eye[1] = 1.075 + bobY - player.accelBlend * 0.008 + sy;
-          camOut.eye[2] = -0.02 + player.accelBlend * 0.018 - player.brakeBlend * 0.018;
+          camOut.eye[1] = 1.125 + fpvY + bobY - player.accelBlend * 0.008 + sy;
+          camOut.eye[2] = -0.02 - fpvZ + player.accelBlend * 0.018 - player.brakeBlend * 0.018;
           camOut.target[0] = player.x + drvX + 0.07 - Math.sin(player.yaw) * 15.0 + curveCurrent * 0.22;
-          camOut.target[1] = 0.975 + player.pitch * 1.4;
+          camOut.target[1] = 0.995 + fpvY * 0.85 + player.pitch * 1.4;
           camOut.target[2] = -16.0;
         }
         camOut.fov = fovDeg * Math.PI / 180;
@@ -2518,14 +2522,16 @@ window.TRGame = (() => {
         camOut.target[1] = sc.stemH * 0.66 + player.pitch * 1.3;
         camOut.target[2] = -16.0;
       } else {
+        const fpvY = typeof settings.fpvHeight === 'number' ? settings.fpvHeight : 0.0;
+        const fpvZ = typeof settings.fpvDepth === 'number' ? settings.fpvDepth : 0.0;
         const fovCompZ = -(settings.baseFov - 72) * 0.0028;
         const leanOffsetX = -Math.sin(player.lean) * (sc.stemH + 0.08);
         const yawCamBackX = Math.sin(player.yaw) * 0.36;
         camOut.eye[0] = player.x + leanOffsetX + yawCamBackX + sx;
-        camOut.eye[1] = sc.stemH + 0.245 + bobY - player.accelBlend * 0.012 + sy;
-        camOut.eye[2] = stemTopZ + 0.405 + fovCompZ + player.accelBlend * 0.022 - player.brakeBlend * 0.025;
+        camOut.eye[1] = sc.stemH + 0.245 + fpvY + bobY - player.accelBlend * 0.012 + sy;
+        camOut.eye[2] = stemTopZ + 0.405 - fpvZ + fovCompZ + player.accelBlend * 0.022 - player.brakeBlend * 0.025;
         camOut.target[0] = player.x + leanOffsetX * 0.7 - Math.sin(player.yaw) * 12.0 + curveCurrent * 0.22;
-        camOut.target[1] = sc.stemH - 0.08 + player.pitch * 1.35;
+        camOut.target[1] = sc.stemH - 0.08 + fpvY * 0.85 + player.pitch * 1.35;
         camOut.target[2] = -16.0;
       }
       camOut.fov = fovDeg * Math.PI / 180;
