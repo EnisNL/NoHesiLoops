@@ -949,6 +949,7 @@ window.TRMeshes = (() => {
 
   // ---------------- 8 Smoothly Rounded, High-Detail Sculpted 3D Cars, Vans & Trucks ----------------
   function buildSupercar(gl) {
+    if (window.TRCarModels && window.TRCarModels['bavaria-m340i']) return buildFromPackedCar(gl, window.TRCarModels['bavaria-m340i'], true);
     if (window.TRCarModels && window.TRCarModels.npc_supercar) return buildFromPackedCar(gl, window.TRCarModels.npc_supercar, true);
     const B = makeBucket();
     // Smooth 16-point curved aerodynamic exotic body (zero blocky facets!)
@@ -1018,6 +1019,7 @@ window.TRMeshes = (() => {
   }
 
   function buildSedan(gl) {
+    if (window.TRCarModels && window.TRCarModels['affalterbach-m5cs']) return buildFromPackedCar(gl, window.TRCarModels['affalterbach-m5cs'], true);
     if (window.TRCarModels && window.TRCarModels.npc_sedan) return buildFromPackedCar(gl, window.TRCarModels.npc_sedan, true);
     const B = makeBucket();
     // Smooth rounded German-style executive sport sedan body!
@@ -1078,6 +1080,7 @@ window.TRMeshes = (() => {
   }
 
   function buildHatchback(gl) {
+    if (window.TRCarModels && window.TRCarModels['modena-giulia']) return buildFromPackedCar(gl, window.TRCarModels['modena-giulia'], true);
     if (window.TRCarModels && window.TRCarModels.npc_hatchback) return buildFromPackedCar(gl, window.TRCarModels.npc_hatchback, true);
     const B = makeBucket();
     // Compact rounded European hot-hatch silhouette!
@@ -1134,6 +1137,7 @@ window.TRMeshes = (() => {
   }
 
   function buildMuscle(gl) {
+    if (window.TRCarModels && window.TRCarModels['ingolstadt-rs5']) return buildFromPackedCar(gl, window.TRCarModels['ingolstadt-rs5'], true);
     if (window.TRCarModels && window.TRCarModels.npc_muscle) return buildFromPackedCar(gl, window.TRCarModels.npc_muscle, true);
     const B = makeBucket();
     // Wide-stance sculpted American muscle coupe: long power-dome hood + flared rear haunches!
@@ -1234,6 +1238,7 @@ window.TRMeshes = (() => {
   }
 
   function buildSUV(gl) {
+    if (window.TRCarModels && window.TRCarModels['stuttgart-c63']) return buildFromPackedCar(gl, window.TRCarModels['stuttgart-c63'], true);
     if (window.TRCarModels && window.TRCarModels.npc_suv) return buildFromPackedCar(gl, window.TRCarModels.npc_suv, true);
     const B = makeBucket();
     // Smooth rounded luxury performance SUV body!
@@ -2261,13 +2266,44 @@ window.TRMeshes = (() => {
   function buildFromPackedCar(gl, packed, isNpc = false) {
     const B = makeBucket();
     const w = packed.w; // [frontZ, rearZ, wheelY, wheelX]
-    B._wheelMeta = {
-      axles: new Float32Array([w[0], w[1], 999, w[2]]),
-      extra: new Float32Array([999, 999, w[3], 0.0])
-    };
     const buckets = packed.b;
+    // Automatically compute exact wheel axle centers from wheelRubber vertices so wheels NEVER wobble or flip!
+    let trueFrontZ = w[0], trueRearZ = w[1], trueWheelY = w[2], trueWheelX = w[3];
+    let hasTrueWheels = Boolean(buckets.wheelRubber);
+    if (buckets.wheelRubber) {
+      const pBytes = decodeB64(buckets.wheelRubber.p);
+      const p = new Int16Array(pBytes.buffer, pBytes.byteOffset, pBytes.byteLength >> 1);
+      const vCount = (p.length / 3) | 0;
+      let fzMin = 99, fzMax = -99, rzMin = 99, rzMax = -99, yMin = 99, yMax = -99;
+      for (let v = 0; v < vCount; v++) {
+        const py = p[v * 3 + 1] * 0.001, pz = p[v * 3 + 2] * 0.001;
+        if (py < yMin) yMin = py; if (py > yMax) yMax = py;
+        if (pz < 0) { if (pz < fzMin) fzMin = pz; if (pz > fzMax) fzMax = pz; }
+        else        { if (pz < rzMin) rzMin = pz; if (pz > rzMax) rzMax = pz; }
+      }
+      if (fzMin < fzMax && rzMin < rzMax && yMin < yMax) {
+        trueFrontZ = (fzMin + fzMax) * 0.5;
+        trueRearZ = (rzMin + rzMax) * 0.5;
+        trueWheelY = (yMin + yMax) * 0.5;
+      }
+    }
+    if (hasTrueWheels) {
+      B._wheelMeta = {
+        axles: new Float32Array([trueFrontZ, trueRearZ, 999, trueWheelY]),
+        extra: new Float32Array([999, 999, trueWheelX, 0.0])
+      };
+    } else {
+      B._wheelMeta = null;
+    }
+
+    // For realistic high-res NPC traffic cars, replace ultra-dense 50K+ wheel/rubber meshes with fast 800-tri spinning alloys for max FPS!
+    const fastNpcWheels = Boolean(isNpc && packed.hi && hasTrueWheels);
+    const skipHeavyNpcRubber = Boolean(isNpc && packed.hi && buckets.rubber && (buckets.rubber.i.length > 60000));
+
     let minZ = 1e9, maxZ = -1e9, maxX = 0.85, maxY = 1.35;
     for (const key of Object.keys(buckets)) {
+      if (fastNpcWheels && (key === 'wheelRubber' || key === 'wheelRim')) continue;
+      if (skipHeavyNpcRubber && key === 'rubber') continue;
       const target = B[key];
       if (!target) continue;
       const src = buckets[key];
@@ -2295,40 +2331,45 @@ window.TRMeshes = (() => {
       for (let t = 0; t < idx.length; t++) target.idx.push(idx[t]);
     }
 
-    // Build a sculpted, zero-cube 3D interior cabin (curved lofted dashboard & console, contoured sphere/cylinder racing
-    // bucket seats with bolsters & rounded headrests, steering wheel + hub, and curved rear bench) strictly inside the car!
-    const zCtr = (minZ + maxZ) * 0.5;
-    const len = Math.max(3.2, maxZ - minZ);
-    const wy = w[2];
-    const cabW = maxX * 0.78;
-    const cabFloorY = Math.max(wy * 0.98, 0.32);
-    const dashY = Math.min(maxY * 0.54, cabFloorY + 0.32);
-    const seatBackH = Math.min(maxY * 0.68 - (cabFloorY + 0.15), 0.36);
-    const headY = Math.min(maxY * 0.72, cabFloorY + 0.15 + seatBackH + 0.06);
-
-    // 1. Curved Sculpted Dashboard Cowl + Center Tunnel (smooth lofts, zero cubes!)
-    B.carbon.addSmoothLoft([
-      { z: zCtr - len * 0.22, pts: [[-cabW * 0.45, cabFloorY + 0.04], [cabW * 0.45, cabFloorY + 0.04], [cabW * 0.42, dashY + 0.06], [0, dashY + 0.08], [-cabW * 0.42, dashY + 0.06]] },
-      { z: zCtr - len * 0.11, pts: [[-cabW * 0.46, cabFloorY + 0.06], [cabW * 0.46, cabFloorY + 0.06], [cabW * 0.44, dashY + 0.08], [-cabW * 0.18, dashY + 0.12], [-cabW * 0.44, dashY + 0.08]] }
-    ], true, true);
-    B.carbon.addCylinder([0, cabFloorY + 0.14, zCtr - len * 0.12], [0, cabFloorY + 0.12, zCtr + len * 0.14], 0.10, 0.09, 10, true);
-    // Curved Steering Wheel Rim + Hub + Column
-    B.rubber.addCylinder([-cabW * 0.28, dashY + 0.06, zCtr - len * 0.08], [-cabW * 0.28, dashY + 0.08, zCtr - len * 0.11], 0.12, 0.12, 16, true);
-    B.carbon.addSphere(-cabW * 0.28, dashY + 0.07, zCtr - len * 0.09, 0.042, 0.042, 0.025, 6, 10);
-
-    // 2. Twin Sculpted Racing Bucket Seats (rounded cushions, contoured backrests, side bolsters & ergonomic headrests!)
-    for (const s of [-1, 1]) {
-      const sx = s * (cabW * 0.26);
-      B.rubber.addSphere(sx, cabFloorY + 0.14, zCtr + 0.02, 0.15, 0.065, 0.19, 7, 12); // Sculpted seat cushion
-      B.rubber.addCylinder([sx, cabFloorY + 0.16, zCtr + 0.15], [sx, cabFloorY + 0.15 + seatBackH, zCtr + 0.19], 0.14, 0.11, 12, true); // Contoured seat backrest
-      B.carbon.addCylinder([sx - 0.11, cabFloorY + 0.18, zCtr + 0.13], [sx - 0.09, cabFloorY + 0.14 + seatBackH * 0.85, zCtr + 0.16], 0.042, 0.036, 8, true); // Side bolster L
-      B.carbon.addCylinder([sx + 0.11, cabFloorY + 0.18, zCtr + 0.13], [sx + 0.09, cabFloorY + 0.14 + seatBackH * 0.85, zCtr + 0.16], 0.042, 0.036, 8, true); // Side bolster R
-      B.carbon.addSphere(sx, headY, zCtr + 0.20, 0.078, 0.082, 0.055, 7, 10); // Rounded racing headrest
+    if (fastNpcWheels) {
+      addVehicleWheels(B, Math.max(0.76, trueWheelX), Math.max(0.30, trueWheelY), 0.27, [trueFrontZ, trueRearZ], false, true);
     }
-    // 3. Sculpted Curved Rear Bench + Bolstered Headrests
-    B.rubber.addCylinder([-cabW * 0.36, cabFloorY + 0.16 + seatBackH * 0.45, zCtr + len * 0.15], [cabW * 0.36, cabFloorY + 0.16 + seatBackH * 0.45, zCtr + len * 0.15], seatBackH * 0.40, seatBackH * 0.40, 12, true);
-    B.carbon.addSphere(-cabW * 0.25, cabFloorY + 0.16 + seatBackH * 0.82, zCtr + len * 0.15, 0.072, 0.068, 0.050, 6, 10);
-    B.carbon.addSphere( cabW * 0.25, cabFloorY + 0.16 + seatBackH * 0.82, zCtr + len * 0.15, 0.072, 0.068, 0.050, 6, 10);
+
+    if (!isNpc) {
+      // Build a sculpted, zero-cube 3D interior cabin strictly inside player cars (NPC windows are opaque limo-tinted!)
+      const zCtr = (minZ + maxZ) * 0.5;
+      const len = Math.max(3.2, maxZ - minZ);
+      const wy = trueWheelY;
+      const cabW = maxX * 0.78;
+      const cabFloorY = Math.max(wy * 0.98, 0.32);
+      const dashY = Math.min(maxY * 0.54, cabFloorY + 0.32);
+      const seatBackH = Math.min(maxY * 0.68 - (cabFloorY + 0.15), 0.36);
+      const headY = Math.min(maxY * 0.72, cabFloorY + 0.15 + seatBackH + 0.06);
+
+      // 1. Curved Sculpted Dashboard Cowl + Center Tunnel (smooth lofts, zero cubes!)
+      B.carbon.addSmoothLoft([
+        { z: zCtr - len * 0.22, pts: [[-cabW * 0.45, cabFloorY + 0.04], [cabW * 0.45, cabFloorY + 0.04], [cabW * 0.42, dashY + 0.06], [0, dashY + 0.08], [-cabW * 0.42, dashY + 0.06]] },
+        { z: zCtr - len * 0.11, pts: [[-cabW * 0.46, cabFloorY + 0.06], [cabW * 0.46, cabFloorY + 0.06], [cabW * 0.44, dashY + 0.08], [-cabW * 0.18, dashY + 0.12], [-cabW * 0.44, dashY + 0.08]] }
+      ], true, true);
+      B.carbon.addCylinder([0, cabFloorY + 0.14, zCtr - len * 0.12], [0, cabFloorY + 0.12, zCtr + len * 0.14], 0.10, 0.09, 10, true);
+      // Curved Steering Wheel Rim + Hub + Column
+      B.rubber.addCylinder([-cabW * 0.28, dashY + 0.06, zCtr - len * 0.08], [-cabW * 0.28, dashY + 0.08, zCtr - len * 0.11], 0.12, 0.12, 16, true);
+      B.carbon.addSphere(-cabW * 0.28, dashY + 0.07, zCtr - len * 0.09, 0.042, 0.042, 0.025, 6, 10);
+
+      // 2. Twin Sculpted Racing Bucket Seats (rounded cushions, contoured backrests, side bolsters & ergonomic headrests!)
+      for (const s of [-1, 1]) {
+        const sx = s * (cabW * 0.26);
+        B.rubber.addSphere(sx, cabFloorY + 0.14, zCtr + 0.02, 0.15, 0.065, 0.19, 7, 12); // Sculpted seat cushion
+        B.rubber.addCylinder([sx, cabFloorY + 0.16, zCtr + 0.15], [sx, cabFloorY + 0.15 + seatBackH, zCtr + 0.19], 0.14, 0.11, 12, true); // Contoured seat backrest
+        B.carbon.addCylinder([sx - 0.11, cabFloorY + 0.18, zCtr + 0.13], [sx - 0.09, cabFloorY + 0.14 + seatBackH * 0.85, zCtr + 0.16], 0.042, 0.036, 8, true); // Side bolster L
+        B.carbon.addCylinder([sx + 0.11, cabFloorY + 0.18, zCtr + 0.13], [sx + 0.09, cabFloorY + 0.14 + seatBackH * 0.85, zCtr + 0.16], 0.042, 0.036, 8, true); // Side bolster R
+        B.carbon.addSphere(sx, headY, zCtr + 0.20, 0.078, 0.082, 0.055, 7, 10); // Rounded racing headrest
+      }
+      // 3. Sculpted Curved Rear Bench + Bolstered Headrests
+      B.rubber.addCylinder([-cabW * 0.36, cabFloorY + 0.16 + seatBackH * 0.45, zCtr + len * 0.15], [cabW * 0.36, cabFloorY + 0.16 + seatBackH * 0.45, zCtr + len * 0.15], seatBackH * 0.40, seatBackH * 0.40, 12, true);
+      B.carbon.addSphere(-cabW * 0.25, cabFloorY + 0.16 + seatBackH * 0.82, zCtr + len * 0.15, 0.072, 0.068, 0.050, 6, 10);
+      B.carbon.addSphere( cabW * 0.25, cabFloorY + 0.16 + seatBackH * 0.82, zCtr + len * 0.15, 0.072, 0.068, 0.050, 6, 10);
+    }
 
     if (isNpc) {
       // Crisp rear directional amber turn signals & illuminated license plate on every real 3D NPC car!
