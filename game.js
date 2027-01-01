@@ -997,11 +997,16 @@ window.TRGame = (() => {
       const trSign = Math.sign(turnRatio);
       if (isCar) {
         const expYaw = trSign * Math.pow(trMag, 1.40) * 0.175;
-        const expLean = trSign * Math.pow(trMag, 1.60) * 0.068;
+        // True centrifugal car suspension body roll (turning left leans body RIGHT, turning right leans body LEFT!):
+        // Tall heavy Mercedes-AMG G63 rolls noticeably more; stiff low-CG supercars (911 GT3, Concept GT) stay razor-flat!
+        const rollMax = custom.carId === 'stuttgart-c63' ? 0.105
+                      : (custom.carId === 'modena-giulia' ? 0.068
+                      : (custom.carId === 'affalterbach-m5cs' ? 0.044 : 0.028));
+        const expLean = trSign * Math.pow(trMag, 1.60) * rollMax;
         const hMag = Math.abs(player.steerHold);
         const expWheel = -Math.sign(player.steerHold) * Math.pow(hMag, 1.40) * 0.80;
         player.yaw += (-expYaw - player.yaw) * Math.min(1, dt * 9.5);
-        player.lean += (-expLean - player.lean) * Math.min(1, dt * 8.5);
+        player.lean += (expLean - player.lean) * Math.min(1, dt * 7.8);
         player.steerWheelRot += (expWheel - player.steerWheelRot) * Math.min(1, dt * 11.0);
       } else {
         const targetYaw = -turnRatio * 0.082;
