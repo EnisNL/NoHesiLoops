@@ -2295,44 +2295,40 @@ window.TRMeshes = (() => {
       for (let t = 0; t < idx.length; t++) target.idx.push(idx[t]);
     }
 
-    // Seal the car underside AND build a compact, low-profile 3D interior cabin (dashboard, steering wheel, bucket seats,
-    // headrests, rear bench & lower bulkheads) strictly inside the cabin envelope so NOTHING ever pokes through the roof or body!
+    // Build a sculpted, zero-cube 3D interior cabin (curved lofted dashboard & console, contoured sphere/cylinder racing
+    // bucket seats with bolsters & rounded headrests, steering wheel + hub, and curved rear bench) strictly inside the car!
     const zCtr = (minZ + maxZ) * 0.5;
     const len = Math.max(3.2, maxZ - minZ);
-    const wy = w[2], wx = w[3];
-    const cabW = maxX * 0.90;
-    const cabFloorY = Math.max(wy * 0.96, 0.30);
-    const dashY = Math.min(maxY * 0.56, cabFloorY + 0.36);
-    const seatBackH = Math.min(maxY * 0.72 - (cabFloorY + 0.16), 0.42);
-    const headY = Math.min(maxY * 0.76, cabFloorY + 0.16 + seatBackH + 0.08);
+    const wy = w[2];
+    const cabW = maxX * 0.78;
+    const cabFloorY = Math.max(wy * 0.98, 0.32);
+    const dashY = Math.min(maxY * 0.54, cabFloorY + 0.32);
+    const seatBackH = Math.min(maxY * 0.68 - (cabFloorY + 0.15), 0.36);
+    const headY = Math.min(maxY * 0.72, cabFloorY + 0.15 + seatBackH + 0.06);
 
-    // Solid Lower Interior Cabin Core (NO roof block!)
-    B.carbon.addBox(0, cabFloorY + 0.06, zCtr, cabW, 0.12, len * 0.50, 0.02); // Solid cabin floorpan
-    B.carbon.addBox(0, dashY, zCtr - len * 0.17, cabW * 0.92, 0.22, 0.30, 0.04); // Low sculpted dashboard & firewall
-    B.carbon.addBox(0, cabFloorY + 0.18, zCtr + 0.02, 0.20, 0.20, len * 0.34, 0.03); // Center console tunnel
-    B.carbon.addBox(0, dashY - 0.02, zCtr + len * 0.18, cabW * 0.88, 0.22, 0.24, 0.04); // Rear lower bulkhead
-    // Interior Steering Wheel visible behind windshield!
-    B.rubber.addCylinder([-cabW * 0.28, dashY + 0.07, zCtr - len * 0.09], [-cabW * 0.28, dashY + 0.09, zCtr - len * 0.13], 0.13, 0.13, 14, true);
-    // Twin Front Sports Bucket Seats (tucked well below roofline!)
+    // 1. Curved Sculpted Dashboard Cowl + Center Tunnel (smooth lofts, zero cubes!)
+    B.carbon.addSmoothLoft([
+      { z: zCtr - len * 0.22, pts: [[-cabW * 0.45, cabFloorY + 0.04], [cabW * 0.45, cabFloorY + 0.04], [cabW * 0.42, dashY + 0.06], [0, dashY + 0.08], [-cabW * 0.42, dashY + 0.06]] },
+      { z: zCtr - len * 0.11, pts: [[-cabW * 0.46, cabFloorY + 0.06], [cabW * 0.46, cabFloorY + 0.06], [cabW * 0.44, dashY + 0.08], [-cabW * 0.18, dashY + 0.12], [-cabW * 0.44, dashY + 0.08]] }
+    ], true, true);
+    B.carbon.addCylinder([0, cabFloorY + 0.14, zCtr - len * 0.12], [0, cabFloorY + 0.12, zCtr + len * 0.14], 0.10, 0.09, 10, true);
+    // Curved Steering Wheel Rim + Hub + Column
+    B.rubber.addCylinder([-cabW * 0.28, dashY + 0.06, zCtr - len * 0.08], [-cabW * 0.28, dashY + 0.08, zCtr - len * 0.11], 0.12, 0.12, 16, true);
+    B.carbon.addSphere(-cabW * 0.28, dashY + 0.07, zCtr - len * 0.09, 0.042, 0.042, 0.025, 6, 10);
+
+    // 2. Twin Sculpted Racing Bucket Seats (rounded cushions, contoured backrests, side bolsters & ergonomic headrests!)
     for (const s of [-1, 1]) {
-      const sx = s * (cabW * 0.27);
-      B.rubber.addBox(sx, cabFloorY + 0.16, zCtr + 0.02, 0.32, 0.12, 0.38, 0.03);
-      B.rubber.addBox(sx, cabFloorY + 0.16 + seatBackH * 0.5, zCtr + 0.18, 0.30, seatBackH, 0.11, 0.04);
-      B.carbon.addSphere(sx, headY, zCtr + 0.19, 0.085, 0.09, 0.06, 6, 10);
+      const sx = s * (cabW * 0.26);
+      B.rubber.addSphere(sx, cabFloorY + 0.14, zCtr + 0.02, 0.15, 0.065, 0.19, 7, 12); // Sculpted seat cushion
+      B.rubber.addCylinder([sx, cabFloorY + 0.16, zCtr + 0.15], [sx, cabFloorY + 0.15 + seatBackH, zCtr + 0.19], 0.14, 0.11, 12, true); // Contoured seat backrest
+      B.carbon.addCylinder([sx - 0.11, cabFloorY + 0.18, zCtr + 0.13], [sx - 0.09, cabFloorY + 0.14 + seatBackH * 0.85, zCtr + 0.16], 0.042, 0.036, 8, true); // Side bolster L
+      B.carbon.addCylinder([sx + 0.11, cabFloorY + 0.18, zCtr + 0.13], [sx + 0.09, cabFloorY + 0.14 + seatBackH * 0.85, zCtr + 0.16], 0.042, 0.036, 8, true); // Side bolster R
+      B.carbon.addSphere(sx, headY, zCtr + 0.20, 0.078, 0.082, 0.055, 7, 10); // Rounded racing headrest
     }
-    // Rear Bench Seat Backrest (tucked low inside cabin)
-    B.rubber.addBox(0, cabFloorY + 0.16 + seatBackH * 0.42, zCtr + len * 0.15, cabW * 0.82, seatBackH * 0.78, 0.13, 0.04);
-
-    if (!packed.hi) {
-      B.carbon.addBox(0, wy * 0.78, zCtr, maxX * 1.44, 0.12, len * 0.76, 0.02);
-      for (const wz of [w[0], w[1]]) {
-        B.carbon.addCylinder([-wx * 0.90, wy, wz], [wx * 0.90, wy, wz], 0.050, 0.050, 8, true);
-        for (const s of [-1, 1]) {
-          B.rubber.addCylinder([s * (wx - 0.18), wy + 0.03, wz], [s * (wx - 0.01), wy + 0.03, wz], wy * 1.02, wy * 1.02, 12, true);
-          B.wheelRubber.addCylinder([s * (wx - 0.11), wy, wz], [s * (wx + 0.04), wy, wz], wy * 0.86, wy * 0.86, 12, true);
-        }
-      }
-    }
+    // 3. Sculpted Curved Rear Bench + Bolstered Headrests
+    B.rubber.addCylinder([-cabW * 0.36, cabFloorY + 0.16 + seatBackH * 0.45, zCtr + len * 0.15], [cabW * 0.36, cabFloorY + 0.16 + seatBackH * 0.45, zCtr + len * 0.15], seatBackH * 0.40, seatBackH * 0.40, 12, true);
+    B.carbon.addSphere(-cabW * 0.25, cabFloorY + 0.16 + seatBackH * 0.82, zCtr + len * 0.15, 0.072, 0.068, 0.050, 6, 10);
+    B.carbon.addSphere( cabW * 0.25, cabFloorY + 0.16 + seatBackH * 0.82, zCtr + len * 0.15, 0.072, 0.068, 0.050, 6, 10);
 
     if (isNpc) {
       // Crisp rear directional amber turn signals & illuminated license plate on every real 3D NPC car!
