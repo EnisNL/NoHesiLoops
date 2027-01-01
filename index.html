@@ -810,6 +810,8 @@
         }
       },
       onHudUpdate(h) {
+        // Hide corner HUD mirror bezel in 1st-person Car Cockpit (live 3D mirrors are mounted right on the car!)
+        mirrorFrame.classList.toggle('hidden', Boolean(h.hideCornerMirror));
         // Dirty-checked DOM writes (zero main-thread layout churn at 90-120 FPS!)
         if (h.score !== lastHudScore) { lastHudScore = h.score; hudScoreEl.textContent = h.score.toLocaleString(); }
         if (h.distance !== lastHudDist) { lastHudDist = h.distance; hudDistEl.textContent = h.distance.toLocaleString(); }
