@@ -1474,7 +1474,8 @@ window.TRGame = (() => {
         zone: ZONES[zoneIndex].name,
         policeActive: police.active,
         policeDist: Math.max(0, Math.round(police.z)),
-        policePhase: Math.floor(time * 9.5) % 2
+        policePhase: Math.floor(time * 9.5) % 2,
+        hideCornerMirror: isCar && camMode === 0
       });
     }
 
@@ -1729,7 +1730,7 @@ window.TRGame = (() => {
       if (b.taillight) { setMat(u, C_TAIL, 0.1, 0.4, 0.2, 0.08, C_ONE, C_TAIL_EM, 2.4, 0.0, 0.0); drawMesh(b.taillight); }
       if (b.led)       { setMat(u, led.rgb, 0.0, 0.25, 0.0, 0.08, C_ONE, led.rgb, 0.85, 0.0, 0.0); drawMesh(b.led); }
 
-      if (b.screen && tftTex) {
+      if ((b.screen && tftTex) || (b.mirrorScreen && fbos.mirror && fbos.mirror.tex)) {
         gl.useProgram(progScreen.prog);
         const su = progScreen.u;
         gl.uniformMatrix4fv(su.uModel, false, mCockpitMat);
@@ -1741,9 +1742,15 @@ window.TRGame = (() => {
         gl.uniform1f(su.uClipPlaneY, clipPlaneY);
         gl.uniform1f(su.uDirectOut, directOut ? 1.0 : 0.0);
         gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, tftTex);
         gl.uniform1i(su.uScreenTex, 0);
-        drawMesh(b.screen);
+        if (b.screen && tftTex) {
+          gl.bindTexture(gl.TEXTURE_2D, tftTex);
+          drawMesh(b.screen);
+        }
+        if (b.mirrorScreen && fbos.mirror && fbos.mirror.tex) {
+          gl.bindTexture(gl.TEXTURE_2D, fbos.mirror.tex);
+          drawMesh(b.mirrorScreen);
+        }
         gl.useProgram(activePBR.prog);
       }
 
@@ -2635,8 +2642,9 @@ window.TRGame = (() => {
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       }
 
-      // PASS 5: Composite Live 3D Rearview Mirror into Corner HUD Bezel (pixel-aligned to #mirror-frame!)
-      if ((mode === MODE.PLAY || mode === MODE.PAUSE) && fbos.mirror && progMirror && uiCallbacks.getMirrorRect) {
+      // PASS 5: Composite Live 3D Rearview Mirror into Corner HUD Bezel (hidden in 1st-person Car Cockpit since the car has real 3D mirrors!)
+      const hideHudMirror = isCarMode() && camMode === 0;
+      if (!hideHudMirror && (mode === MODE.PLAY || mode === MODE.PAUSE) && fbos.mirror && progMirror && uiCallbacks.getMirrorRect) {
         const mr = uiCallbacks.getMirrorRect();
         if (mr && mr.w > 0.02 && mr.h > 0.02) {
           const mx = Math.max(0, Math.round(mr.x * fbW));
