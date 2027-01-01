@@ -109,6 +109,7 @@ window.TRShaders = (() => {
   uniform float uDetailPass; // 1.0 = full main scene, 0.0 = ultra-fast reflection/mirror pass
   uniform float uDirectOut; // 1.0 = direct-to-swapchain fast tone-mapping (zero FBO/post overhead!)
   uniform float uWheelBlur; // 0..1 rotational motion blur on spinning car/truck/scooter tires & alloy rims!
+  uniform float uBlurMask;  // 1.0 = surroundings (motion blur), 0.0 = player car/cockpit/scooter (always crystal clear!)
   uniform float uTilePattern; // 0=solid, 1=wall tiles, 2=carbon, 3=concrete, 4=truck metal, 5=tire/rubber, 6=scratched metal, 7=brushed chrome, 8=paint wear, 9=leather gloves, 10=auto glass
 
   out vec4 fragColor;
@@ -297,7 +298,7 @@ window.TRShaders = (() => {
       float fdE = vDist * uFogDensity;
       float fogF = 1.0 - exp(-fdE * fdE * 0.95);
       vec3 fogT = mix(uFogColor, uLampColor * 0.24 + uFogColor * 0.88, clamp(vDist / 92.0, 0.0, 1.0));
-      fragColor = vec4(finishColor(mix(emCol, fogT, clamp(fogF * 1.10, 0.0, 0.99))), 1.0);
+      fragColor = vec4(finishColor(mix(emCol, fogT, clamp(fogF * 1.10, 0.0, 0.99))), uDirectOut > 0.5 ? 1.0 : uBlurMask);
       return;
     }
 
@@ -342,7 +343,7 @@ window.TRShaders = (() => {
       float fdG = vDist * uFogDensity;
       float fogG = 1.0 - exp(-fdG * fdG * 0.95);
       vec3 fogTG = mix(uFogColor, uLampColor * 0.24 + uFogColor * 0.88, clamp(vDist / 92.0, 0.0, 1.0));
-      fragColor = vec4(finishColor(mix(glassCol, fogTG, clamp(fogG * 1.12, 0.0, 0.99))), 1.0);
+      fragColor = vec4(finishColor(mix(glassCol, fogTG, clamp(fogG * 1.12, 0.0, 0.99))), uDirectOut > 0.5 ? 1.0 : uBlurMask);
       return;
     }
     vec3 albedo = uBaseColor;
@@ -563,7 +564,7 @@ window.TRShaders = (() => {
     vec3 fogTint = mix(uFogColor, uLampColor * 0.24 + uFogColor * 0.88, clamp(vDist / 92.0, 0.0, 1.0));
     vec3 color = mix(baseLit, fogTint, fogFactor) + emissiveCol * (1.0 - fogFactor * 0.62);
 
-    fragColor = vec4(finishColor(color), 1.0);
+    fragColor = vec4(finishColor(color), uDirectOut > 0.5 ? 1.0 : uBlurMask);
   }`;
 
   // Clip-plane variant used ONLY for Pass 1 planar reflections (keeps main PBR_FRAG 100% discard-free for Hardware Early-Z!)
@@ -597,7 +598,7 @@ window.TRShaders = (() => {
       vec3 x = col * 1.15;
       col = sqrt(clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0));
     }
-    fragColor = vec4(col, 1.0);
+    fragColor = vec4(col, uDirectOut > 0.5 ? 1.0 : 0.0);
   }`;
 
   // Wet Asphalt Road Shader with True Planar Reflections + Real Ground Contact & Overhead-Lamp Cast Shadows!
@@ -1022,24 +1023,30 @@ window.TRShaders = (() => {
     vec2 focus = vec2(0.5, 0.53);
     vec2 fromFocus = vUv - focus;
     float dist = length(fromFocus);
-    float dashProtect = 1.0 - smoothstep(0.24, 0.06, length((vUv - vec2(0.5, 0.18)) * vec2(1.4, 1.0)));
-    float edgeMask = smoothstep(0.10, 0.68, dist) * dashProtect;
+    vec4 centerTex = texture(uScene, vUv);
+    // Alpha channel mask: 0.0 = player car/cockpit/scooter (100% sharp & clear!), 1.0 = surroundings (motion blurred!)
+    float blurMask = centerTex.a;
+    float edgeMask = smoothstep(0.08, 0.64, dist) * blurMask;
 
-    // Fast FXAA only when enabled and not already motion-blurred (zero extra taps in Max FPS mode!)
-    vec3 baseCol = (uEnableFXAA > 0.5 && uMotionBlur * edgeMask <= 0.16) ? sampleFXAA(vUv) : texture(uScene, vUv).rgb;
+    // Fast FXAA on sharp areas (always keep player vehicle razor-sharp when FXAA is on!)
+    vec3 baseCol = (uEnableFXAA > 0.5 && (uMotionBlur * edgeMask <= 0.16 || blurMask < 0.5)) ? sampleFXAA(vUv) : centerTex.rgb;
     vec3 sceneCol = baseCol;
 
     if (uMotionBlur > 0.015 && edgeMask > 0.01) {
-      vec2 vel = fromFocus * (0.042 * uMotionBlur * edgeMask)
-               + vec2(uTurnSmear * 0.014 * uMotionBlur * dashProtect, 0.0);
-      // Fast 4-tap radial motion blur + zero-extra-tap chromatic fringe!
-      vec3 t1 = texture(uScene, clamp(vUv - vel * 0.30, 0.002, 0.998)).rgb;
-      vec3 t2 = texture(uScene, clamp(vUv - vel * 0.65, 0.002, 0.998)).rgb;
-      vec3 t3 = texture(uScene, clamp(vUv - vel * 1.05, 0.002, 0.998)).rgb;
-      sceneCol = baseCol * 0.34 + t1 * 0.27 + t2 * 0.22 + t3 * 0.17;
+      vec2 vel = fromFocus * (0.044 * uMotionBlur * edgeMask)
+               + vec2(uTurnSmear * 0.014 * uMotionBlur * blurMask, 0.0);
+      // 4-tap radial motion blur masked by s.a so the player's car never blurs or bleeds into the surroundings!
+      vec4 s1 = texture(uScene, clamp(vUv - vel * 0.30, 0.002, 0.998));
+      vec4 s2 = texture(uScene, clamp(vUv - vel * 0.65, 0.002, 0.998));
+      vec4 s3 = texture(uScene, clamp(vUv - vel * 1.05, 0.002, 0.998));
+      float w0 = 0.34;
+      float w1 = 0.27 * s1.a;
+      float w2 = 0.22 * s2.a;
+      float w3 = 0.17 * s3.a;
+      sceneCol = (baseCol * w0 + s1.rgb * w1 + s2.rgb * w2 + s3.rgb * w3) / (w0 + w1 + w2 + w3);
       if (uBoostAmt > 0.04 || uMotionBlur > 0.45) {
-        sceneCol.r = mix(sceneCol.r, t1.r, 0.28 * edgeMask);
-        sceneCol.b = mix(sceneCol.b, t3.b, 0.32 * edgeMask);
+        sceneCol.r = mix(sceneCol.r, s1.r, 0.26 * edgeMask * s1.a);
+        sceneCol.b = mix(sceneCol.b, s3.b, 0.30 * edgeMask * s3.a);
       }
     }
 
