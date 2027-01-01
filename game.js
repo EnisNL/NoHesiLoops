@@ -582,7 +582,7 @@ window.TRGame = (() => {
           const activeSc = getActiveScooterSpec();
           riderMeshes[activeSc.id] = window.TRMeshes.buildRiderModel(gl, activeSc);
         }],
-        ['Sculpting Rounded Traffic Fleet & Highway Police Interceptor...', () => {
+        ['Sculpting Rounded Traffic Fleet...', () => {
           vehicleMeshes.supercar  = window.TRMeshes.buildSupercar(gl);
           vehicleMeshes.muscle    = window.TRMeshes.buildMuscle(gl);
           vehicleMeshes.sedan     = window.TRMeshes.buildSedan(gl);
@@ -592,7 +592,6 @@ window.TRGame = (() => {
           vehicleMeshes.van       = window.TRMeshes.buildVan(gl);
           vehicleMeshes.box       = window.TRMeshes.buildBoxTruck(gl);
           vehicleMeshes.semi      = window.TRMeshes.buildSemiTruck(gl);
-          vehicleMeshes.police    = window.TRMeshes.buildPoliceCar(gl);
           exhaustFlameMesh        = window.TRMeshes.buildExhaustFlame(gl);
         }],
         ['Building Detailed Highway Tunnel & Planar Reflection Buffers...', () => {
@@ -701,12 +700,12 @@ window.TRGame = (() => {
         hp: 1, maxHp: 1, invuln: 0
       };
       vehicles = [];
-      nextPoliceDist = 1000;
+      nextPoliceDist = 1e12;
       trafficTier = 0;
       police = {
         active: false,
         x: 0, z: 54, vx: 0,
-        kmh: isCar ? 156 : 112, speed: (isCar ? 156 : 112) / 3.6,
+        kmh: 0, speed: 0,
         halfW: 0.94, lenF: 2.52, lenR: 2.44, cornerR: 0.20,
         targetX: 0, chaseTimer: 0, escapeTimer: 0,
         wheelRot: 0, steerAngle: 0, roll: 0
@@ -1155,12 +1154,9 @@ window.TRGame = (() => {
       const newTier = Math.floor(distance / 500);
       if (newTier > trafficTier) {
         trafficTier = newTier;
-        // Announce traffic escalation on odd 500m marks (even 1000m marks announce Police Pursuit!)
-        if (trafficTier % 2 === 1) {
-          const labels = ['BUSY TRAFFIC', 'HEAVY TRAFFIC', 'RUSH HOUR', 'GRIDLOCK', 'EXTREME RUSH', 'CHAOS EXPRESSWAY'];
-          const lbl = labels[Math.min(labels.length - 1, trafficTier - 1)];
-          uiCallbacks.onPopup(lbl, `${trafficTier * 500}M · TRAFFIC DENSITY LV.${trafficTier + 1}`, '#e8a857');
-        }
+        const labels = ['BUSY TRAFFIC', 'HEAVY TRAFFIC', 'RUSH HOUR', 'GRIDLOCK', 'EXTREME RUSH', 'CHAOS EXPRESSWAY'];
+        const lbl = labels[Math.min(labels.length - 1, trafficTier - 1)];
+        uiCallbacks.onPopup(lbl, `${trafficTier * 500}M · TRAFFIC DENSITY LV.${trafficTier + 1}`, '#e8a857');
       }
 
       // Progressive rush-hour spawn cadence: Scooter Mode spawns 2x denser bumper-to-bumper waves!
@@ -1397,127 +1393,8 @@ window.TRGame = (() => {
         if (v.z - v.lenF > 82 || v.z + v.lenR < -220) vehicles.splice(i, 1);
       }
 
-      // ---------------- Police Interceptor Pursuit (Every 1,000 Meters!) ----------------
-      if (!police.active && distance >= nextPoliceDist) {
-        let bestLane = 1, bestScore = -1e9;
-        for (let l = 0; l < 4; l++) {
-          const lx = laneX(l);
-          let clear = true;
-          for (const v of vehicles) {
-            if (Math.abs(v.x - lx) < v.halfW + 1.15 && Math.abs(v.z - 42) < v.lenF + v.lenR + 8) { clear = false; break; }
-          }
-          const laneScore = (clear ? 100 : 0) - Math.abs(lx - player.x);
-          if (laneScore > bestScore) { bestScore = laneScore; bestLane = l; }
-        }
-        police.active = true;
-        police.x = laneX(bestLane);
-        police.targetX = police.x;
-        police.vx = 0;
-        police.z = 42; // Spawn directly in rearview mirror sightline!
-        police.kmh = Math.max(108, Math.min(sc.topKmh - 4, player.kmh + 12));
-        police.speed = police.kmh / 3.6;
-        police.chaseTimer = 26.0;
-        police.escapeTimer = 0;
-        nextPoliceDist += 1000;
-        uiCallbacks.onPopup('POLICE PURSUIT', 'INTERCEPTOR BEHIND YOU · CHECK MIRROR', '#f43f5e');
-      }
-
-      if (police.active) {
-        police.chaseTimer -= dt;
-        // Faster than regular traffic (64-96 km/h), scales with scooter tier so he genuinely pushes you!
-        const copCruiseKmh = Math.max(108, Math.min(sc.topKmh - 5, Math.round(sc.topKmh * 0.89)));
-        // Slight rubber-band surge when far back so he stays intensely visible in the mirror
-        let targetCopKmh = copCruiseKmh + (police.z > 34 ? 9 : (police.z > 20 ? 4 : 0));
-
-        // Smart Traffic-Weaving AI: scan all 4 lanes + split gaps + player's X using zero-GC scratch array!
-        const rSX = getRoadScaleX();
-        copCandidates[0] = LANE_X[0] * rSX; copCandidates[1] = LANE_X[1] * rSX;
-        copCandidates[2] = LANE_X[2] * rSX; copCandidates[3] = LANE_X[3] * rSX;
-        copCandidates[4] = -3.8 * rSX; copCandidates[5] = 0.0; copCandidates[6] = 3.8 * rSX;
-        copCandidates[7] = Math.max(-6.4 * rSX, Math.min(6.4 * rSX, player.x));
-        const copWallLim = getWallHalfW() - 1.10;
-        let bestX = police.x, bestCandScore = -1e9;
-        for (let ci = 0; ci < 8; ci++) {
-          const cx = copCandidates[ci];
-          let penalty = 0;
-          for (const v of vehicles) {
-            if (Math.abs(v.x - cx) < v.halfW + police.halfW + 0.34) {
-              const zAhead = (police.z - police.lenF) - (v.z + v.lenR); // >0 means car is in front of cop
-              const zBehind = (v.z - v.lenF) - (police.z + police.lenR);
-              if (zAhead < 28 && zBehind < 2.5) {
-                if (zAhead < 1.5 && zBehind < 1.5) penalty += 1000; // overlapping right beside/in front
-                else penalty += Math.max(25, (28 - Math.max(0, zAhead)) * 18);
-              }
-            }
-          }
-          const cScore = -penalty - Math.abs(cx - player.x) * 4.5 - Math.abs(cx - police.x) * 1.1;
-          if (cScore > bestCandScore) { bestCandScore = cScore; bestX = cx; }
-        }
-        police.targetX = Math.max(-copWallLim, Math.min(copWallLim, bestX));
-
-        // Check if an NPC car is directly blocking the cop's nose while weaving — brake briefly so he doesn't clip through cars!
-        for (const v of vehicles) {
-          if (Math.abs(v.x - police.x) < v.halfW + police.halfW + 0.16) {
-            const gapFront = (police.z - police.lenF) - (v.z + v.lenR);
-            if (gapFront > -1.0 && gapFront < 8.5) {
-              targetCopKmh = Math.min(targetCopKmh, v.speed * 3.6 + 2.5);
-            }
-            // Soft lateral push-out if brushing side-by-side with a vehicle
-            if (gapFront < 0.2 && (v.z - v.lenF) < (police.z + police.lenR + 0.2)) {
-              const pushDir = police.x >= v.x ? 1 : -1;
-              police.x = Math.max(-copWallLim, Math.min(copWallLim, v.x + pushDir * (v.halfW + police.halfW + 0.18)));
-            }
-          }
-        }
-
-        const wantVx = Math.max(-8.2, Math.min(8.2, (police.targetX - police.x) * 4.4));
-        police.vx += (wantVx - police.vx) * Math.min(1, dt * 9.0);
-        police.x = Math.max(-copWallLim, Math.min(copWallLim, police.x + police.vx * dt));
-
-        police.kmh += (targetCopKmh - police.kmh) * Math.min(1, dt * 2.8);
-        police.speed = police.kmh / 3.6;
-        police.wheelRot = (police.wheelRot + (police.speed / 0.35) * dt) % 628.3185;
-        police.steerAngle += (Math.max(-0.36, Math.min(0.36, police.vx * 0.062)) - police.steerAngle) * Math.min(1, dt * 12);
-        police.roll += (Math.max(-0.055, Math.min(0.055, -police.vx * 0.0085)) - police.roll) * Math.min(1, dt * 10);
-        police.z += (player.speed - police.speed) * dt;
-
-        // Keep cop ALWAYS visible in the rearview mirror while pursuit is active!
-        if (police.z > 54) police.z = 54;
-        if (police.z >= 49 && player.kmh > copCruiseKmh - 2) police.escapeTimer += dt;
-        else police.escapeTimer = Math.max(0, police.escapeTimer - dt * 0.5);
-
-        // Exact rounded-box contact check: ONE touch from the Police Interceptor = BUSTED!
-        const pCenterZ = police.z + (police.lenR - police.lenF) * 0.5;
-        const pHalfL = (police.lenF + police.lenR) * 0.5;
-        const pLat = Math.abs(player.x - police.x);
-        const pZDist = Math.abs(pCenterZ);
-        const pHitW = police.halfW + SCOOTER_HALF_W;
-        const pHitL = pHalfL + SCOOTER_HALF_L;
-        const pex = Math.max(0, pLat - (pHitW - police.cornerR));
-        const pez = Math.max(0, pZDist - (pHitL - police.cornerR));
-        if ((pex * pex + pez * pez) < (police.cornerR * police.cornerR)) {
-          player.hp = 0;
-          mode = MODE.OVER;
-          dirtyStaticFrame = true;
-          shakeTime = 0.42; shakeMag = 0.40;
-          flashAmt = 0.65; flashColor = [0.10, 0.42, 1.0];
-          window.TRAudio.playCrash(true);
-          const earnedCr = Math.max(40, Math.round(score * 0.08 + distance * 0.25));
-          credits += earnedCr;
-          if (Math.floor(score) > bestScore) bestScore = Math.floor(score);
-          persist();
-          if (window.TRMulti && window.TRMulti.isActive()) window.TRMulti.sendCrash();
-          uiCallbacks.onGameOver({ score: Math.floor(score), bestScore, distance: Math.floor(distance), nearMisses, maxCombo, busted: true, earnedCr, credits });
-          return;
-        }
-
-        // Evade pursuit if you outrun him cleanly or survive the full chase window!
-        if (police.escapeTimer >= 7.0 || police.chaseTimer <= 0) {
-          police.active = false;
-          score += 1500;
-          uiCallbacks.onPopup('PURSUIT EVADED', '+1,500 ESCAPE BONUS', '#4ade80');
-        }
-      }
+      // Police pursuit system removed for pure uninterrupted highway weaving
+      police.active = false;
 
       if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
       if (flashAmt > 0) flashAmt = Math.max(0, flashAmt - dt * 1.9);
@@ -1563,7 +1440,7 @@ window.TRGame = (() => {
         }
       }
 
-      const policeProx = police.active ? Math.max(0.14, Math.min(1.0, 1.0 - police.z / 58.0)) : 0.0;
+      const policeProx = 0.0;
       window.TRAudio.updateEngine(player.kmh, player.accelerating, settings.wetness, true, player.rumble, policeProx, dt, isCar, custom.carId, player.braking);
       const hudDist = Math.floor(distance);
       const hudPolDist = Math.max(0, Math.round(police.z));
