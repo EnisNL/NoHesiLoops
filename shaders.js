@@ -437,15 +437,9 @@ window.TRShaders = (() => {
       bumpH = -sc * 0.25;
       bumpStrength = 0.12 * (1.0 - uWheelBlur * 0.8);
     } else if (fullDetail && uTilePattern >= 7.5 && uTilePattern < 8.5) {
-      // 8: Double-Coat Automotive Paint with subtle micro-swirl & lower wet road spray
-      float sc = (vDist < 10.0) ? scratchMask(vUv * 2.6 + vWorldPos.xz, 0.85) * 0.50 : 0.0;
-      float spray = smoothstep(0.44, 0.12, vWorldPos.y) * 0.22;
-      albedo = mix(albedo, vec3(0.08, 0.085, 0.095), spray * 0.42) + vec3(0.05) * sc;
-      roughness = clamp(roughness + spray * 0.30 + sc * 0.14, 0.06, 0.76);
-      clearcoat = clamp(clearcoat * (1.0 - spray * 0.45), 0.0, 1.0);
-      ccRough = clamp(ccRough + sc * 0.12 + spray * 0.18, 0.03, 0.46);
-      bumpH = -sc * 0.16;
-      bumpStrength = 0.08;
+      // 8: Pure Silky Mirror-Smooth Double-Coat Automotive Paint (zero scratch/bump line artifacts at any view angle!)
+      bumpH = 0.0;
+      bumpStrength = 0.0;
     } else if (fullDetail && uTilePattern >= 8.5 && uTilePattern < 9.5) {
       // 9: Smooth Pebbled Leather Riding Gloves & Sleeves
       vec2 guv = vUv * 18.0 + vWorldPos.xy * 12.0;
@@ -460,8 +454,8 @@ window.TRShaders = (() => {
       N = perturbNormal(N, vWorldPos, bumpH, bumpStrength);
     }
 
-    // Smooth continuous metallic clearcoat flake (close/mid range in main pass only!)
-    if (fullDetail && uFlakeStrength > 0.01 && vDist < 22.0) {
+    // Smooth subtle metallic clearcoat sheen (zero Moiré/aliasing lines at grazing angles!)
+    if (fullDetail && uFlakeStrength > 0.01 && vDist < 14.0 && uTilePattern < 7.5) {
       float f1 = vnoise(vWorldPos.xz * 72.0 + vWorldPos.y * 54.0);
       float sparkle = smoothstep(0.76, 0.96, f1) * uFlakeStrength;
       albedo += uClearcoatTint * sparkle * 0.24;
