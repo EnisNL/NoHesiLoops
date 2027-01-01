@@ -1691,10 +1691,12 @@ window.TRGame = (() => {
       if (cm.taillight) { setMat(u, C_TAIL, 0.1, 0.5, 0.0, 0.08, C_ONE, C_TAIL_EM, isBraking ? 16.0 : 10.5, 0.0, 0.0); drawMesh(cm.taillight); }
       if (cm.amber)     { setMat(u, C_AMBER, 0.1, 0.5, 0.0, 0.08, C_ONE, C_AMBER_EM, 1.8, 0.0, 0.0); drawMesh(cm.amber); }
       if (cm.whitePlate){ setMat(u, C_PLATE, 0.05, 0.35, 0.0, 0.08, C_ONE, C_PLATE_EM, 0.55, 0.0, 0.0); drawMesh(cm.whitePlate); }
-      // Deep 100% opaque smoked sapphire-black limo-tinted reflective glass (zero see-through!)
+      // Deep 100% opaque smoked sapphire-black limo-tinted reflective glass (double-sided so inverted GLB windows like Porsche 911 GT3 are never culled!)
       if (cm.glass) {
+        gl.disable(gl.CULL_FACE);
         setMat(u, C_CAR_GLASS, 0.05, 0.03, 1.0, 0.02, C_ONE, C_ZERO, 0.0, 0.0, 10.0);
         drawMesh(cm.glass);
+        gl.enable(gl.CULL_FACE);
       }
       // Assetto Corsa-Style HDR Blue-Core / Orange-Jet Exhaust Backfire Flames!
       if (!overrideCfg && exhaustFlameMesh && player.flameTimer > 0.005) {
@@ -2190,10 +2192,12 @@ window.TRGame = (() => {
             }
           }
 
-          // Deep 100% opaque smoked sapphire-black limo-tinted reflective window glass!
+          // Deep 100% opaque smoked sapphire-black limo-tinted reflective window glass (double-sided so no window pane is ever culled!)
           if (m.glass && absZ < 52) {
+            gl.disable(gl.CULL_FACE);
             setMat(u, C_CAR_GLASS, 0.05, 0.03, 1.0, 0.02, C_ONE, C_ZERO, 0.0, 0.0, 10.0);
             drawMesh(m.glass);
+            gl.enable(gl.CULL_FACE);
           }
 
           if ((!fastPass && absZ < 28) || (fastPass && absZ < 16)) {
