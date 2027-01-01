@@ -1686,15 +1686,10 @@ window.TRGame = (() => {
       if (cm.taillight) { setMat(u, C_TAIL, 0.1, 0.5, 0.0, 0.08, C_ONE, C_TAIL_EM, isBraking ? 16.0 : 10.5, 0.0, 0.0); drawMesh(cm.taillight); }
       if (cm.amber)     { setMat(u, C_AMBER, 0.1, 0.5, 0.0, 0.08, C_ONE, C_AMBER_EM, 1.8, 0.0, 0.0); drawMesh(cm.amber); }
       if (cm.whitePlate){ setMat(u, C_PLATE, 0.05, 0.35, 0.0, 0.08, C_ONE, C_PLATE_EM, 0.55, 0.0, 0.0); drawMesh(cm.whitePlate); }
-      // Semi-transparent Fresnel reflective glass drawn LAST over the interior seats & dashboard!
+      // Deep 100% opaque limo-tinted reflective glass (zero see-through!)
       if (cm.glass) {
-        gl.enable(gl.BLEND);
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-        gl.depthMask(false);
         setMat(u, C_GLASS, 0.05, 0.04, 1.0, 0.03, C_ONE, C_ZERO, 0.0, 0.0, 10.0);
         drawMesh(cm.glass);
-        gl.depthMask(true);
-        gl.disable(gl.BLEND);
       }
     }
 
@@ -2169,20 +2164,10 @@ window.TRGame = (() => {
             }
           }
 
-          // Real IOR 1.52 Semi-Transparent Fresnel Window Glass drawn over the 3D interior cabin (seats & dash)!
+          // Deep 100% opaque limo-tinted reflective window glass!
           if (m.glass) {
-            if (!fastPass && absZ < 40) {
-              gl.enable(gl.BLEND);
-              gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-              gl.depthMask(false);
-              setMat(u, C_GLASS, 0.05, 0.04, 1.0, 0.03, C_ONE, C_ZERO, 0.0, 0.0, 10.0);
-              drawMesh(m.glass);
-              gl.depthMask(true);
-              gl.disable(gl.BLEND);
-            } else {
-              setMat(u, C_GLASS, 0.05, 0.04, 1.0, 0.03, C_ONE, C_ZERO, 0.0, 0.0, 10.0);
-              drawMesh(m.glass);
-            }
+            setMat(u, C_GLASS, 0.05, 0.04, 1.0, 0.03, C_ONE, C_ZERO, 0.0, 0.0, 10.0);
+            drawMesh(m.glass);
           }
 
           if ((!fastPass && absZ < 32) || (fastPass && absZ < 20)) {
