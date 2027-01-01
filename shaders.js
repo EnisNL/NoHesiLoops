@@ -335,14 +335,14 @@ window.TRShaders = (() => {
         reflEnv += uPoliceColor * pGl8 * (140.0 / pD2);
       }
 
-      // Dark tinted cabin interior + Fresnel semi-transparent glass alpha (look through into seats & dash while keeping crisp tunnel reflections!)
+      // Realistic dark factory-tinted automotive glass: dimly reveals the real interior cabin while keeping strong mirror reflections!
       vec3 interior = uBaseColor * (0.65 + 0.55 * smoothstep(0.9, 1.8, vWorldPos.y));
       vec3 glassCol = mix(interior, reflEnv, reflAmt);
 
       float fdG = vDist * uFogDensity;
       float fogG = 1.0 - exp(-fdG * fdG * 0.95);
       vec3 fogTG = mix(uFogColor, uLampColor * 0.24 + uFogColor * 0.88, clamp(vDist / 92.0, 0.0, 1.0));
-      float glassAlpha = clamp(0.42 + reflAmt * 0.50 + fogG * 0.48, 0.42, 0.95);
+      float glassAlpha = clamp(0.72 + reflAmt * 0.26 + fogG * 0.25, 0.72, 0.97);
       fragColor = vec4(finishColor(mix(glassCol, fogTG, clamp(fogG * 1.12, 0.0, 0.99))), glassAlpha);
       return;
     }
