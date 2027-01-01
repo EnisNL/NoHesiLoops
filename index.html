@@ -789,6 +789,16 @@
           </div>
 
           <div class="set-row">
+            <div><div class="set-label">1st-Person Camera Height (<span id="val-fpv-y" class="mono">0 cm</span>)</div><div class="set-desc">Raise or lower your driver seat height in 1st-person view</div></div>
+            <input id="sl-fpv-y" type="range" min="-12" max="24" step="1" value="0" />
+          </div>
+
+          <div class="set-row">
+            <div><div class="set-label">1st-Person Camera Forward / Back (<span id="val-fpv-z" class="mono">0 cm</span>)</div><div class="set-desc">Slide seat back (-35 cm) or forward toward windshield (+35 cm)</div></div>
+            <input id="sl-fpv-z" type="range" min="-35" max="35" step="1" value="0" />
+          </div>
+
+          <div class="set-row">
             <div><div class="set-label">Dynamic Speed FOV Warp</div><div class="set-desc">Stretches FOV smoothly with speed, compresses on braking</div></div>
             <div class="seg-group" data-setting="dynamicFov">
               <button class="seg-btn" data-val="off">Off</button>
@@ -1323,6 +1333,12 @@
       $('val-wet').textContent = `${Math.round(s.wetness * 100)}%`;
       $('sl-fov').value = Math.round(s.baseFov || 72);
       $('val-fov').textContent = `${Math.round(s.baseFov || 72)}°`;
+      const fpvYCm = Math.round((typeof s.fpvHeight === 'number' ? s.fpvHeight : 0) * 100);
+      $('sl-fpv-y').value = fpvYCm;
+      $('val-fpv-y').textContent = `${fpvYCm > 0 ? '+' : ''}${fpvYCm} cm`;
+      const fpvZCm = Math.round((typeof s.fpvDepth === 'number' ? s.fpvDepth : 0) * 100);
+      $('sl-fpv-z').value = fpvZCm;
+      $('val-fpv-z').textContent = `${fpvZCm > 0 ? '+' : ''}${fpvZCm} cm`;
       const mbPct = Math.round((typeof s.motionBlur === 'number' ? s.motionBlur : 0.85) * 100);
       $('sl-mb').value = mbPct;
       $('val-mb').textContent = mbPct === 0 ? 'OFF' : `${mbPct}%`;
@@ -1551,6 +1567,8 @@
     $('sl-scale').addEventListener('input', (e) => engine.updateSetting('renderScale', Number(e.target.value) / 100));
     $('sl-wet').addEventListener('input', (e) => engine.updateSetting('wetness', Number(e.target.value) / 100));
     $('sl-fov').addEventListener('input', (e) => engine.updateSetting('baseFov', Number(e.target.value)));
+    $('sl-fpv-y').addEventListener('input', (e) => engine.updateSetting('fpvHeight', Number(e.target.value) / 100));
+    $('sl-fpv-z').addEventListener('input', (e) => engine.updateSetting('fpvDepth', Number(e.target.value) / 100));
     $('sl-mb').addEventListener('input', (e) => engine.updateSetting('motionBlur', Number(e.target.value) / 100));
     $('sl-vol').addEventListener('input', (e) => engine.updateSetting('volume', Number(e.target.value) / 100));
     $('btn-mute').addEventListener('click', () => engine.updateSetting('soundOn', !engine.getSettings().soundOn));
