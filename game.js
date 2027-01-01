@@ -2599,12 +2599,12 @@ window.TRGame = (() => {
           camOut.target[1] = 0.96 + player.pitch * 1.3;
           camOut.target[2] = -16.0;
         } else {
-          // 1st-Person Luxury Cockpit Cam (rotates view cleanly into the turn heading!)
+          // 1st-Person Luxury Cockpit Cam (seated low inside bucket seat so you NEVER see above the roof on low sports cars!)
           camOut.eye[0] = player.x + drvX + sx;
-          camOut.eye[1] = 1.13 + bobY - player.accelBlend * 0.008 + sy;
+          camOut.eye[1] = 1.075 + bobY - player.accelBlend * 0.008 + sy;
           camOut.eye[2] = -0.02 + player.accelBlend * 0.018 - player.brakeBlend * 0.018;
           camOut.target[0] = player.x + drvX + 0.07 - Math.sin(player.yaw) * 15.0 + curveCurrent * 0.22;
-          camOut.target[1] = 1.01 + player.pitch * 1.4;
+          camOut.target[1] = 0.975 + player.pitch * 1.4;
           camOut.target[2] = -16.0;
         }
         camOut.fov = fovDeg * Math.PI / 180;
