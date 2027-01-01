@@ -2278,8 +2278,8 @@ window.TRMeshes = (() => {
     // If our real Blender/Mixamo 48K-tri Rigged Motorcyclist (window.TRRiderModel) is loaded, replace procedural body with it!
     if (window.TRRiderModel && window.TRRiderModel.b) {
       const rm = window.TRRiderModel;
-      const RL = makeRiderBucket();
-      const RU = makeRiderBucket();
+      const RL = makeRiderBuckets();
+      const RU = makeRiderBuckets();
       const mapDst = {
         lower_suit: RL.suit, lower_armor: RL.armor, lower_boots: RL.boots,
         upper_suit: RU.suit, upper_armor: RU.armor
