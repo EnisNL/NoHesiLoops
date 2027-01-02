@@ -2092,7 +2092,9 @@ window.TRGame = (() => {
             const bobY = Math.sin(player.bob) * (isCar ? 0.0035 : 0.007) + vibY + (isCar ? (player.suspY || 0) : 0);
             if (isCar) {
               if (camMode === 2) {
-                drawPlayerCarAt(u, player.x + vibX, bobY, 0, player.pitch, player.chaseYaw || 0, player.lean + vibRoll * 0.4, player.wheelRot, -player.steerWheelRot * 0.58, player.speed, player.braking);
+                // Plant tires firmly on the asphalt (y = -0.015 tire contact compression) so the car NEVER hovers above the road!
+                const carGroundY = -0.015 + Math.min(0.012, Math.max(-0.018, (player.suspY || 0) * 0.5));
+                drawPlayerCarAt(u, player.x + vibX, carGroundY, 0, player.pitch, player.chaseYaw || 0, player.lean + vibRoll * 0.4, player.wheelRot, -player.steerWheelRot * 0.58, player.speed, player.braking);
               } else {
                 drawCarCockpitAt(activePBR, viewProj, camPos, clipPlaneY, curveVal, player.x + vibX, bobY, 0, player.pitch, player.yaw, player.lean + vibRoll * 0.4, directOut);
               }
