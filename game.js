@@ -1694,8 +1694,8 @@ window.TRGame = (() => {
       if (cm.chrome)    { setMat(u, C_CAR_CHROME, 0.99, 0.06, 0.60, 0.04, C_ONE, C_ZERO, 0.0, 0.0, 7.0); drawMesh(cm.chrome); }
       drawSpinningWheels(u, cm, wheelRot, steerAngle, false, speedMs);
       if (cm.led)       { setMat(u, led.rgb, 0.0, 0.25, 0.0, 0.08, C_ONE, led.rgb, 1.05, 0.0, 0.0); drawMesh(cm.led); }
-      if (cm.headlight) { setMat(u, C_SC_HL, 0.1, 0.5, 0.0, 0.08, C_ONE, C_SC_HL_EM, 11.0, 0.0, 0.0); drawMesh(cm.headlight); }
-      if (cm.taillight) { setMat(u, C_TAIL, 0.1, 0.5, 0.0, 0.08, C_ONE, C_TAIL_EM, isBraking ? 16.0 : 10.5, 0.0, 0.0); drawMesh(cm.taillight); }
+      if (cm.headlight) { gl.disable(gl.CULL_FACE); setMat(u, C_SC_HL, 0.1, 0.5, 0.0, 0.08, C_ONE, C_SC_HL_EM, 12.0, 0.0, 0.0); drawMesh(cm.headlight); gl.enable(gl.CULL_FACE); }
+      if (cm.taillight) { gl.disable(gl.CULL_FACE); setMat(u, C_TAIL, 0.1, 0.5, 0.0, 0.08, C_ONE, C_TAIL_EM, isBraking ? 18.0 : 12.0, 0.0, 0.0); drawMesh(cm.taillight); gl.enable(gl.CULL_FACE); }
       if (cm.amber)     { setMat(u, C_AMBER, 0.1, 0.5, 0.0, 0.08, C_ONE, C_AMBER_EM, 1.8, 0.0, 0.0); drawMesh(cm.amber); }
       if (cm.whitePlate){ setMat(u, C_PLATE, 0.05, 0.35, 0.0, 0.08, C_ONE, C_PLATE_EM, 0.55, 0.0, 0.0); drawMesh(cm.whitePlate); }
       // Deep 100% opaque smoked sapphire-black limo-tinted reflective glass (double-sided so inverted GLB windows like Porsche 911 GT3 are never culled!)
