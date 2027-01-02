@@ -899,24 +899,20 @@ window.TRMeshes = (() => {
         const cx = side * halfTrack;
         const tw = isDual ? wheelW * 1.82 : wheelW;
         const x0 = cx - tw * 0.5, x1 = cx + tw * 0.5;
-        // Clean 12-seg rubber tire (tread & motion blur rendered in GPU fragment shader at zero extra tris!)
-        B.wheelRubber.addCylinder([x0, wheelR, z], [x1, wheelR, z], wheelR, wheelR, 12, true);
+        // Smooth 20-seg round rubber tire (tread & motion blur rendered in GPU fragment shader!)
+        B.wheelRubber.addCylinder([x0, wheelR, z], [x1, wheelR, z], wheelR, wheelR, 20, true);
 
-        const outerX = side > 0 ? x1 + 0.012 : x0 - 0.012;
-        const innerX = side > 0 ? x1 - 0.055 : x0 + 0.055;
-        // Spinning outer machined alloy lip ring + 5 bold diamond-cut alloy spokes + hub cap
-        B.wheelRim.addCylinder([outerX - side * 0.020, wheelR, z], [outerX + side * 0.005, wheelR, z], wheelR * 0.66, wheelR * 0.66, 10, true);
+        const outerX = side > 0 ? (x1 - 0.008) : (x0 + 0.008);
+        const innerX = side > 0 ? (x1 - 0.062) : (x0 + 0.062);
+        // Flush-recessed spinning machined alloy lip ring + 5 bold diamond-cut alloy spokes + hub cap
+        B.wheelRim.addCylinder([outerX - side * 0.018, wheelR, z], [outerX + side * 0.004, wheelR, z], wheelR * 0.65, wheelR * 0.65, 16, true);
         for (let s = 0; s < 5; s++) {
           const ang = (s / 5) * Math.PI * 2;
-          const sy = wheelR + Math.sin(ang) * wheelR * 0.62;
-          const sz = z + Math.cos(ang) * wheelR * 0.62;
-          B.wheelRim.addCylinder([outerX, wheelR, z], [outerX, sy, sz], 0.026, 0.020, 4, false);
+          const sy = wheelR + Math.sin(ang) * wheelR * 0.60;
+          const sz = z + Math.cos(ang) * wheelR * 0.60;
+          B.wheelRim.addCylinder([outerX, wheelR, z], [outerX, sy, sz], 0.024, 0.018, 4, false);
         }
-        B.wheelRim.addCylinder([innerX, wheelR, z], [outerX + side * 0.012, wheelR, z], wheelR * 0.19, wheelR * 0.19, 8, true);
-        // Stationary performance red brake caliper visible behind spinning spokes!
-        if (isSports) {
-          B.taillight.addBox(outerX - side * 0.032, wheelR + wheelR * 0.28, z + wheelR * 0.22, 0.042, 0.10, 0.11, 0.008);
-        }
+        B.wheelRim.addCylinder([innerX, wheelR, z], [outerX + side * 0.008, wheelR, z], wheelR * 0.19, wheelR * 0.19, 10, true);
       }
     }
   }
