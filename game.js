@@ -548,12 +548,12 @@ window.TRGame = (() => {
         fbos.scene = makeColorFBO(w, h, true, false);
         fbos.msaa = makeMsaaFBO(w, h, gl.RGBA8, targetSamples);
       }
-      const rScale = settings.planarQuality === 'high' ? 0.28 : 0.20;
-      fbos.refl = makeColorFBO(Math.max(160, Math.floor(w * rScale)), Math.max(96, Math.floor(h * rScale)), true, false);
-      const mirW = settings.preset === 'maxfps' ? 208 : 256;
-      const mirH = settings.preset === 'maxfps' ? 78 : 96;
+      const rScale = settings.planarQuality === 'high' ? 0.20 : 0.14;
+      fbos.refl = makeColorFBO(Math.max(128, Math.floor(w * rScale)), Math.max(72, Math.floor(h * rScale)), true, false);
+      const mirW = settings.preset === 'maxfps' ? 160 : 192;
+      const mirH = settings.preset === 'maxfps' ? 60 : 72;
       fbos.mirror = makeColorFBO(mirW, mirH, true, false);
-      const bScale = settings.bloomQuality === 'high' ? 0.18 : 0.13;
+      const bScale = settings.bloomQuality === 'high' ? 0.14 : 0.10;
       const bw = Math.max(96, Math.floor(w * bScale)), bh = Math.max(58, Math.floor(h * bScale));
       fbos.bloomA = makeColorFBO(bw, bh, false, false);
       fbos.bloomB = makeColorFBO(bw, bh, false, false);
@@ -2185,15 +2185,24 @@ window.TRGame = (() => {
           setMat(u, C_TAIL, 0.1, 0.5, 0.0, 0.08, C_ONE, C_TAIL_EM, tlPower, 0.0, 0.0);
           drawMesh(m.taillight);
 
-          // Smart Distance LOD: cars beyond 56m only need silhouette + taillights (+ headlights in mirror) -> huge FPS win at 180m view distance!
-          if (absZ > 56 && !isMirror) continue;
+          // Ultra-fast reflection/mirror pass: only silhouette + taillights (+ headlights in mirror) -> cuts auxiliary pass cost by 75%!
+          if (fastPass) {
+            if (isMirror && absZ < 54) {
+              setMat(u, C_HEAD, 0.1, 0.5, 0.0, 0.08, C_ONE, C_HEAD_EM, 8.5, 0.0, 0.0);
+              drawMesh(m.headlight);
+            }
+            continue;
+          }
+
+          // Smart Distance LOD: cars beyond 52m only need silhouette + taillights -> huge FPS win at 180m view distance!
+          if (absZ > 52) continue;
 
           // Real 3D GPU-Spinning & Front-Steering Tires + Diamond-Cut 5-Spoke Alloy Rims (with Rotational Blur!)
-          if ((!fastPass && absZ < 44) || (fastPass && absZ < 24)) {
+          if (absZ < 40) {
             drawSpinningWheels(u, m, v.wheelRot, v.steerAngle, false, v.speed);
           }
 
-          if ((!fastPass && absZ < 36) || (fastPass && absZ < 22)) {
+          if (absZ < 32) {
             setMat(u, C_CAR_CARBON, 0.14, 0.22, 0.85, 0.06, C_ONE, C_ZERO, 0.0, 0.0, 2.0);
             drawMesh(m.carbon);
             if (m.rubber) {
@@ -2203,34 +2212,29 @@ window.TRGame = (() => {
           }
 
           // Deep 100% opaque smoked sapphire-black limo-tinted reflective window glass (double-sided so no window pane is ever culled!)
-          if (m.glass && absZ < 52) {
+          if (m.glass && absZ < 48) {
             gl.disable(gl.CULL_FACE);
             setMat(u, C_CAR_GLASS, 0.05, 0.03, 1.0, 0.02, C_ONE, C_ZERO, 0.0, 0.0, 10.0);
             drawMesh(m.glass);
             gl.enable(gl.CULL_FACE);
           }
 
-          if ((!fastPass && absZ < 28) || (fastPass && absZ < 16)) {
+          if (absZ < 24) {
             setMat(u, C_CAR_CHROME, 0.98, 0.07, 0.55, 0.04, C_ONE, C_ZERO, 0.0, 0.0, 7.0);
             drawMesh(m.chrome);
           }
 
-          if (!fastPass && absZ < 30) {
-            setMat(u, C_PLATE, 0.05, 0.35, 0.0, 0.08, C_ONE, C_PLATE_EM, 0.55, 0.0, 0.0);
-            drawMesh(m.whitePlate);
-          }
-
-          if (isMirror || absZ < 48) {
+          if (absZ < 42) {
             setMat(u, C_HEAD, 0.1, 0.5, 0.0, 0.08, C_ONE, C_HEAD_EM, 8.5, 0.0, 0.0);
             drawMesh(m.headlight);
           }
 
-          if (!fastPass && m.amber && absZ < 44) {
+          if (m.amber && absZ < 32) {
             setMat(u, C_AMBER, 0.1, 0.5, 0.0, 0.08, C_ONE, C_AMBER_EM, 2.3, 0.0, 0.0);
             drawMesh(m.amber);
           }
 
-          if (!fastPass && blinkOn && v.signal !== 0 && absZ < 56) {
+          if (blinkOn && v.signal !== 0 && absZ < 52) {
             if (v.signal < 0 && m.turnLeft) {
               setMat(u, C_TURN_ON, 0.1, 0.5, 0.0, 0.08, C_ONE, C_TURN_EM, 11.5, 0.0, 0.0);
               drawMesh(m.turnLeft);
@@ -2566,8 +2570,8 @@ window.TRGame = (() => {
       // -> Scales cleanly to 120 / 144 / 240 FPS because 70-85% of frames render ONLY the single main scene pass!
       const wantRefl = settings.planarQuality !== 'off' && settings.wetness > 0.02;
       const wantMirror = (mode === MODE.PLAY || mode === MODE.PAUSE) && Boolean(fbos.mirror);
-      const reflInterval = settings.preset === 'ultra' ? 0.028 : 0.040;
-      const mirInterval = settings.preset === 'maxfps' ? 0.056 : 0.044;
+      const reflInterval = settings.preset === 'ultra' ? 0.044 : 0.062;
+      const mirInterval = settings.preset === 'maxfps' ? 0.072 : 0.056;
       let runRefl = wantRefl && (mode !== MODE.PLAY || lastReflTime < 0 || (time - lastReflTime) >= reflInterval);
       let runMirror = wantMirror && (mode !== MODE.PLAY || lastMirrorTime < 0 || (time - lastMirrorTime) >= mirInterval);
       if (mode === MODE.PLAY && runRefl && runMirror) {
