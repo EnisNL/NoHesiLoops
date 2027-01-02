@@ -696,7 +696,7 @@ window.TRGame = (() => {
         speed: (isCar ? 70 : 50) / 3.6,
         topCapKmh: sc.topKmh,
         fullThrottleTime: 0,
-        lean: 0, yaw: 0, chaseYaw: 0, chaseCamYaw: 0, pitch: 0, bob: 0,
+        lean: 0, yaw: 0, heading: 0, chaseYaw: 0, chaseCamYaw: 0, pitch: 0, bob: 0,
         wheelRot: 0, steerWheelRot: 0, steerHold: 0,
         gear: isCar ? Math.max(1, Math.min(8, Math.floor(70 / 33) + 1)) : 1,
         shiftAnim: 0, shiftDir: 1, flameTimer: 0, wasAccel: false,
@@ -995,8 +995,12 @@ window.TRGame = (() => {
         }
         const holdMag = Math.abs(player.steerHold);
         const expSteer = Math.sign(player.steerHold) * (Math.pow(holdMag, 1.50) * 0.68 + holdMag * 0.32);
-        maxLat = 5.8 * spdGrip * sc.handling * (0.20 + 0.80 * moveFactor);
-        player.vx += (expSteer * maxLat - player.vx) * Math.min(1, dt * (steer !== 0 ? 5.8 : 7.0));
+        maxLat = 6.2 * spdGrip * sc.handling * (0.20 + 0.80 * moveFactor);
+        // TRUE NO-SLIP HEADING PHYSICS: steering turns the car's heading angle, and the car moves STRICTLY where its nose points (vx = -sin(heading) * speed)!
+        const maxHeading = Math.asin(Math.min(0.34, maxLat / Math.max(10.0, player.speed)));
+        const targetHeading = -expSteer * maxHeading;
+        player.heading = (player.heading || 0) + (targetHeading - (player.heading || 0)) * Math.min(1, dt * (steer !== 0 ? 6.8 : 8.2));
+        player.vx = -Math.sin(player.heading) * player.speed;
       } else {
         player.steerHold = 0;
         maxLat = 6.2 * spdGrip * sc.handling * (0.20 + 0.80 * moveFactor);
@@ -1007,8 +1011,8 @@ window.TRGame = (() => {
       if (Math.abs(player.x - chaseCamX) > 0.65) chaseCamX = player.x - Math.sign(player.x - chaseCamX) * 0.65;
 
       const limit = getWallHalfW() - (isCar ? 0.90 : 0.30);
-      if (player.x < -limit) { player.x = -limit; player.vx = Math.max(0, player.vx); }
-      if (player.x > limit)  { player.x = limit;  player.vx = Math.min(0, player.vx); }
+      if (player.x < -limit) { player.x = -limit; player.vx = Math.max(0, player.vx); if (isCar && player.heading > 0) player.heading = 0; }
+      if (player.x > limit)  { player.x = limit;  player.vx = Math.min(0, player.vx); if (isCar && player.heading < 0) player.heading = 0; }
 
       // Road-side rumble strip / emergency shoulder vibration (scaled to wide Car Mode highway!)
       const sideStart = (isCar ? 6.05 : 6.55) * getRoadScaleX();
@@ -1033,12 +1037,9 @@ window.TRGame = (() => {
         player.yaw += (-expYaw - player.yaw) * Math.min(1, dt * 9.5);
         player.lean += (expLean - player.lean) * Math.min(1, dt * 7.8);
         player.steerWheelRot += (expWheel - player.steerWheelRot) * Math.min(1, dt * 11.0);
-        // Outside-camera dynamic turning physics: car points decisively into the turn (max ~16 deg) & camera swings smoothly behind it!
-        const velHeading = Math.atan2(-player.vx, Math.max(14.0, player.speed * 0.55));
-        const steerPoint = -Math.sign(player.steerHold) * Math.pow(hMag, 1.15) * 0.14;
-        const targetChaseYaw = Math.max(-0.28, Math.min(0.28, velHeading + steerPoint));
-        player.chaseYaw = (player.chaseYaw || 0) + (targetChaseYaw - (player.chaseYaw || 0)) * Math.min(1, dt * (steer !== 0 ? 11.5 : 8.5));
-        player.chaseCamYaw = (player.chaseCamYaw || 0) + (player.chaseYaw * 0.86 - (player.chaseCamYaw || 0)) * Math.min(1, dt * 8.5);
+        // Exact 1:1 no-slip heading: car visually points 100% along player.heading (its exact travel vector!) and outside camera follows smoothly behind it!
+        player.chaseYaw = player.heading || 0;
+        player.chaseCamYaw = (player.chaseCamYaw || 0) + (player.chaseYaw * 0.72 - (player.chaseCamYaw || 0)) * Math.min(1, dt * 8.0);
       } else {
         const targetYaw = -turnRatio * 0.082;
         player.yaw += (targetYaw - player.yaw) * Math.min(1, dt * 8.5);
