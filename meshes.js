@@ -2482,6 +2482,15 @@ window.TRMeshes = (() => {
           if (cz <= minZ + 0.68 && cy <= headYLim) continue;
           target.idx.push(idx[t], idx[t + 1], idx[t + 2]);
         }
+      } else if (key === 'paint') {
+        // Strip any stray flat floor-pedestal / shadow-plane triangles sitting on the ground (e.g. red block under Ferrari 550!)
+        for (let t = 0; t < idx.length; t += 3) {
+          const y0 = p[idx[t] * 3 + 1] * 0.001;
+          const y1 = p[idx[t + 1] * 3 + 1] * 0.001;
+          const y2 = p[idx[t + 2] * 3 + 1] * 0.001;
+          if (y0 < 0.085 && y1 < 0.085 && y2 < 0.085) continue;
+          target.idx.push(idx[t], idx[t + 1], idx[t + 2]);
+        }
       } else {
         for (let t = 0; t < idx.length; t++) target.idx.push(idx[t]);
       }
@@ -2566,11 +2575,24 @@ window.TRMeshes = (() => {
       }
     }
 
-    if (isNpc) {
-      // Crisp rear directional amber turn signals & illuminated license plate on every real 3D NPC car!
-      B.turnLeft.addBox( -maxX * 0.72, 0.72, maxZ + 0.015, 0.22, 0.065, 0.04, 0.008);
-      B.turnRight.addBox( maxX * 0.72, 0.72, maxZ + 0.015, 0.22, 0.065, 0.04, 0.008);
-      B.whitePlate.addBox(0, 0.52, maxZ + 0.015, 0.42, 0.11, 0.02, 0.004);
+    if (isNpc && buckets.taillight) {
+      // Place sleek flush turn-signal pills directly at the exact outer taillight corners (ZERO floating boxes behind curved bumpers!)
+      const tpBytes = decodeB64(buckets.taillight.p);
+      const tp = new Int16Array(tpBytes.buffer, tpBytes.byteOffset, tpBytes.byteLength >> 1);
+      let txMax = 0.65, tySum = 0, tzMax = maxZ - 0.12, tCnt = 0;
+      for (let v = 0; v < (tp.length / 3 | 0); v++) {
+        const ax = Math.abs(tp[v * 3] * 0.001), ay = tp[v * 3 + 1] * 0.001, az = tp[v * 3 + 2] * 0.001;
+        if (az > maxZ - 0.55 && ay < maxY * 0.78) {
+          if (ax > txMax) txMax = ax;
+          if (az > tzMax) tzMax = az;
+          tySum += ay; tCnt++;
+        }
+      }
+      const sigX = Math.min(maxX * 0.86, txMax * 0.92);
+      const sigY = tCnt > 0 ? (tySum / tCnt) : 0.76;
+      const sigZ = Math.min(maxZ - 0.02, tzMax + 0.006);
+      B.turnLeft.addSphere(-sigX, sigY, sigZ, 0.075, 0.032, 0.022, 6, 10);
+      B.turnRight.addSphere(sigX, sigY, sigZ, 0.075, 0.032, 0.022, 6, 10);
     }
     return finalizeBucket(gl, B);
   }
