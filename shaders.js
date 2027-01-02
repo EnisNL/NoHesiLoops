@@ -356,8 +356,8 @@ window.TRShaders = (() => {
     float bumpH = 0.0;
     float bumpStrength = 0.0;
 
-    // Run full micro-surface detail within crisp range (extended to 68m for tunnel walls/concrete with automatic fwidth AA!)
-    bool wallDetail = (uDetailPass > 0.5) && (vDist < 68.0);
+    // Run full micro-surface detail within crisp range (42m for tunnel walls/concrete with automatic fwidth AA -> huge FPS boost!)
+    bool wallDetail = (uDetailPass > 0.5) && (vDist < 42.0);
     bool fullDetail = (uDetailPass > 0.5) && (vDist < 26.0);
     if (wallDetail && uTilePattern > 0.5 && uTilePattern < 1.5) {
       // 1: Photorealistic Subway-Bond Glazed Tunnel Wall Tiles + Precast Expansion Joints + Exhaust Soot + Wet Water-Seepage Streaks!
