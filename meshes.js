@@ -2955,12 +2955,42 @@ window.TRMeshes = (() => {
       B.mirrorScreen.addTri(i0, i1, i2); B.mirrorScreen.addTri(i0, i2, i3);
     }
 
-    // 3. Curved Sculpted Luxury Dashboard Cowl (recessed cleanly behind z=-0.63 so the live Speed/Gear & Radio screens sit 100% unobstructed in front!)
-    B.carbon.addSmoothLoft([
-      { z: -0.96, pts: [[-hw * 0.86, 0.72], [hw * 0.86, 0.72], [hw * 0.84, 0.92], [0.22, 0.94], [-0.14, 0.94], [-hw * 0.84, 0.92]] },
-      { z: -0.76, pts: [[-hw * 0.88, 0.70], [hw * 0.88, 0.70], [hw * 0.86, 0.92], [0.16, 0.93], [drvX + 0.22, 1.03], [drvX - 0.22, 1.03], [-hw * 0.86, 0.91]] },
-      { z: -0.63, pts: [[-hw * 0.84, 0.74], [hw * 0.84, 0.74], [hw * 0.82, 0.88], [0.16, 0.88], [drvX + 0.20, 0.88], [drvX - 0.20, 0.88], [-hw * 0.82, 0.88]] }
-    ], true, true);
+    // 3. REAL 3D PER-CAR SCULPTED PBR DASHBOARD MODEL (5 Unique Real GLB Dashboards — Porsche GT3, AMG G63, Ferrari 550, Xiaomi YU7, Xiaomi SU7!)
+    const packedDash = window.TRCockpitModels && window.TRCockpitModels[spec.id];
+    if (packedDash && packedDash.b) {
+      for (const dk of Object.keys(packedDash.b)) {
+        const target = B[dk];
+        if (!target) continue;
+        const src = packedDash.b[dk];
+        const pBytes = decodeB64(src.p);
+        const nBytes = decodeB64(src.n);
+        const iBytes = decodeB64(src.i);
+        const p = new Int16Array(pBytes.buffer, pBytes.byteOffset, pBytes.byteLength >> 1);
+        const n = new Int8Array(nBytes.buffer, nBytes.byteOffset, nBytes.byteLength);
+        const idx = src.i32
+          ? new Uint32Array(iBytes.buffer, iBytes.byteOffset, iBytes.byteLength >> 2)
+          : new Uint16Array(iBytes.buffer, iBytes.byteOffset, iBytes.byteLength >> 1);
+        const baseV = target.pos.length / 3;
+        const vCount = (p.length / 3) | 0;
+        for (let v = 0; v < vCount; v++) {
+          const px = p[v * 3] * 0.001, py = p[v * 3 + 1] * 0.001, pz = p[v * 3 + 2] * 0.001;
+          target.pushVert(px, py, pz, n[v * 3] / 127, n[v * 3 + 1] / 127, n[v * 3 + 2] / 127, px * 0.5 + 0.5, py * 0.5 + 0.5);
+        }
+        for (let t = 0; t < idx.length; t++) target.idx.push(baseV + idx[t]);
+      }
+      // Subtle matte-black lower dash backing skirt so zero light leaks beneath the imported 3D dashboard
+      B.rubber.addSmoothLoft([
+        { z: -0.96, pts: [[-hw * 0.86, 0.70], [hw * 0.86, 0.70], [hw * 0.84, 0.88], [-hw * 0.84, 0.88]] },
+        { z: -0.66, pts: [[-hw * 0.84, 0.72], [hw * 0.84, 0.72], [hw * 0.82, 0.85], [-hw * 0.82, 0.85]] }
+      ], true, true);
+    } else {
+      // Fallback sculpted luxury dashboard cowl
+      B.carbon.addSmoothLoft([
+        { z: -0.96, pts: [[-hw * 0.86, 0.72], [hw * 0.86, 0.72], [hw * 0.84, 0.92], [0.22, 0.94], [-0.14, 0.94], [-hw * 0.84, 0.92]] },
+        { z: -0.76, pts: [[-hw * 0.88, 0.70], [hw * 0.88, 0.70], [hw * 0.86, 0.92], [0.16, 0.93], [drvX + 0.22, 1.03], [drvX - 0.22, 1.03], [-hw * 0.86, 0.91]] },
+        { z: -0.63, pts: [[-hw * 0.84, 0.74], [hw * 0.84, 0.74], [hw * 0.82, 0.88], [0.16, 0.88], [drvX + 0.20, 0.88], [drvX - 0.20, 0.88], [-hw * 0.82, 0.88]] }
+      ], true, true);
+    }
     // Sleek Curved Driver Gauge Cluster Binnacle Hood + Brushed Chrome Speedometer Bezel!
     for (let k = 0; k < 10; k++) {
       const a0 = Math.PI * (k / 10), a1 = Math.PI * ((k + 1) / 10);
