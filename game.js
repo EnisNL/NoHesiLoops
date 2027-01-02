@@ -696,7 +696,7 @@ window.TRGame = (() => {
         speed: (isCar ? 70 : 50) / 3.6,
         topCapKmh: sc.topKmh,
         fullThrottleTime: 0,
-        lean: 0, yaw: 0, heading: 0, chaseYaw: 0, chaseCamYaw: 0, pitch: 0, bob: 0,
+        lean: 0, yaw: 0, heading: 0, chaseYaw: 0, chaseCamYaw: 0, tireSteer: 0, pitch: 0, bob: 0,
         wheelRot: 0, steerWheelRot: 0, steerHold: 0,
         gear: isCar ? Math.max(1, Math.min(8, Math.floor(70 / 33) + 1)) : 1,
         shiftAnim: 0, shiftDir: 1, flameTimer: 0, wasAccel: false,
@@ -1035,8 +1035,11 @@ window.TRGame = (() => {
         const hMag = Math.abs(player.steerHold);
         const expWheel = -Math.sign(player.steerHold) * Math.pow(hMag, 1.40) * 0.80;
         player.yaw += (-expYaw - player.yaw) * Math.min(1, dt * 9.5);
-        player.lean += (expLean - player.lean) * Math.min(1, dt * 7.8);
+        player.lean += (expLean - player.lean) * Math.min(1, dt * (steer !== 0 ? 8.5 : 14.0));
         player.steerWheelRot += (expWheel - player.steerWheelRot) * Math.min(1, dt * 11.0);
+        // Crisp, realistic front-tire steering angle (~9 deg max at highway speed) that snaps straight immediately when you release steering!
+        const targetTireSteer = steer !== 0 ? (steer * 0.16) : 0.0;
+        player.tireSteer = (player.tireSteer || 0) + (targetTireSteer - (player.tireSteer || 0)) * Math.min(1, dt * (steer !== 0 ? 12.0 : 22.0));
         // Exact 1:1 no-slip heading: car visually points 100% along player.heading (its exact travel vector!) and outside camera follows smoothly behind it!
         player.chaseYaw = player.heading || 0;
         player.chaseCamYaw = (player.chaseCamYaw || 0) + (player.chaseYaw * 0.72 - (player.chaseCamYaw || 0)) * Math.min(1, dt * 8.0);
@@ -2095,7 +2098,7 @@ window.TRGame = (() => {
               if (camMode === 2) {
                 // Plant tires firmly on the asphalt (y = -0.015 tire contact compression) so the car NEVER hovers above the road!
                 const carGroundY = -0.015 + Math.min(0.012, Math.max(-0.018, (player.suspY || 0) * 0.5));
-                drawPlayerCarAt(u, player.x + vibX, carGroundY, 0, player.pitch, player.chaseYaw || 0, player.lean + vibRoll * 0.4, player.wheelRot, -player.steerWheelRot * 0.58, player.speed, player.braking);
+                drawPlayerCarAt(u, player.x + vibX, carGroundY, 0, player.pitch, player.chaseYaw || 0, player.lean + vibRoll * 0.4, player.wheelRot, player.tireSteer || 0, player.speed, player.braking);
               } else {
                 drawCarCockpitAt(activePBR, viewProj, camPos, clipPlaneY, curveVal, player.x + vibX, bobY, 0, player.pitch, player.yaw, player.lean + vibRoll * 0.4, directOut);
               }
