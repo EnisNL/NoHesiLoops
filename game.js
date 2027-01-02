@@ -1505,8 +1505,8 @@ window.TRGame = (() => {
     const C_GLASS = new Float32Array([0.03, 0.05, 0.08]);
     const C_PLATE = new Float32Array([0.95, 0.96, 0.98]);
     const C_PLATE_EM = new Float32Array([0.85, 0.90, 1.0]);
-    const C_TAIL = new Float32Array([1.0, 0.05, 0.07]);
-    const C_TAIL_EM = new Float32Array([1.0, 0.08, 0.10]);
+    const C_TAIL = new Float32Array([0.95, 0.003, 0.004]);
+    const C_TAIL_EM = new Float32Array([1.0, 0.002, 0.003]);
     const C_HEAD = new Float32Array([1.0, 0.98, 0.92]);
     const C_HEAD_EM = new Float32Array([1.0, 0.96, 0.88]);
     const C_AMBER = new Float32Array([1.0, 0.62, 0.06]);
@@ -1534,8 +1534,8 @@ window.TRGame = (() => {
     const C_SC_RUBBER = new Float32Array([0.055, 0.058, 0.065]);
     const C_SC_HL = new Float32Array([0.95, 0.98, 1.0]);
     const C_SC_HL_EM = new Float32Array([0.88, 0.96, 1.0]);
-    const C_SC_TL = new Float32Array([0.9, 0.05, 0.08]);
-    const C_SC_TL_EM = new Float32Array([1.0, 0.08, 0.12]);
+    const C_SC_TL = new Float32Array([0.95, 0.003, 0.004]);
+    const C_SC_TL_EM = new Float32Array([1.0, 0.002, 0.003]);
     const C_SC_AMBER = new Float32Array([1.0, 0.65, 0.08]);
     const C_GLOVE = new Float32Array([0.068, 0.072, 0.084]);
     const C_ARMOR = new Float32Array([0.10, 0.11, 0.13]);
@@ -1700,7 +1700,7 @@ window.TRGame = (() => {
       drawSpinningWheels(u, cm, wheelRot, steerAngle, false, speedMs);
       if (cm.led)       { setMat(u, led.rgb, 0.0, 0.25, 0.0, 0.08, C_ONE, led.rgb, 1.05, 0.0, 0.0); drawMesh(cm.led); }
       if (cm.headlight) { gl.disable(gl.CULL_FACE); setMat(u, C_SC_HL, 0.1, 0.5, 0.0, 0.08, C_ONE, C_SC_HL_EM, 12.0, 0.0, 0.0); drawMesh(cm.headlight); gl.enable(gl.CULL_FACE); }
-      if (cm.taillight) { gl.disable(gl.CULL_FACE); setMat(u, C_TAIL, 0.1, 0.5, 0.0, 0.08, C_ONE, C_TAIL_EM, isBraking ? 18.0 : 12.0, 0.0, 0.0); drawMesh(cm.taillight); gl.enable(gl.CULL_FACE); }
+      if (cm.taillight) { gl.disable(gl.CULL_FACE); setMat(u, C_TAIL, 0.1, 0.5, 0.0, 0.08, C_ONE, C_TAIL_EM, isBraking ? 11.5 : 6.5, 0.0, 0.0); drawMesh(cm.taillight); gl.enable(gl.CULL_FACE); }
       if (cm.amber)     { setMat(u, C_AMBER, 0.1, 0.5, 0.0, 0.08, C_ONE, C_AMBER_EM, 1.8, 0.0, 0.0); drawMesh(cm.amber); }
       if (cm.whitePlate){ setMat(u, C_PLATE, 0.05, 0.35, 0.0, 0.08, C_ONE, C_PLATE_EM, 0.55, 0.0, 0.0); drawMesh(cm.whitePlate); }
       // Deep 100% opaque smoked sapphire-black limo-tinted reflective glass (double-sided so inverted GLB windows like Porsche 911 GT3 are never culled!)
@@ -2184,8 +2184,8 @@ window.TRGame = (() => {
             drawMesh(m.paint);
           }
 
-          // Ultra-Bright Red LED Taillights (always drawn so distant cars 180m ahead pierce the tunnel!)
-          const tlPower = v.braking ? 14.0 : 8.8;
+          // Deep Vivid Ruby-Red LED Taillights (zero white/pink ACES washout!)
+          const tlPower = v.braking ? 10.5 : 5.8;
           setMat(u, C_TAIL, 0.1, 0.5, 0.0, 0.08, C_ONE, C_TAIL_EM, tlPower, 0.0, 0.0);
           drawMesh(m.taillight);
 
