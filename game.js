@@ -1033,12 +1033,12 @@ window.TRGame = (() => {
         player.yaw += (-expYaw - player.yaw) * Math.min(1, dt * 9.5);
         player.lean += (expLean - player.lean) * Math.min(1, dt * 7.8);
         player.steerWheelRot += (expWheel - player.steerWheelRot) * Math.min(1, dt * 11.0);
-        // Outside-camera road-compatible turning physics: car nose matches true tire travel vector on the road (zero crabbing/over-rotation!)
-        // and chaseCamYaw smoothly rotates the outside camera straight behind the car's heading!
-        const velHeading = Math.atan2(-player.vx, Math.max(18.0, player.speed));
-        const targetChaseYaw = Math.max(-0.16, Math.min(0.16, velHeading));
-        player.chaseYaw = (player.chaseYaw || 0) + (targetChaseYaw - (player.chaseYaw || 0)) * Math.min(1, dt * (steer !== 0 ? 9.5 : 8.0));
-        player.chaseCamYaw = (player.chaseCamYaw || 0) + (player.chaseYaw * 0.78 - (player.chaseCamYaw || 0)) * Math.min(1, dt * 7.5);
+        // Outside-camera dynamic turning physics: car points decisively into the turn (max ~16 deg) & camera swings smoothly behind it!
+        const velHeading = Math.atan2(-player.vx, Math.max(14.0, player.speed * 0.55));
+        const steerPoint = -Math.sign(player.steerHold) * Math.pow(hMag, 1.15) * 0.14;
+        const targetChaseYaw = Math.max(-0.28, Math.min(0.28, velHeading + steerPoint));
+        player.chaseYaw = (player.chaseYaw || 0) + (targetChaseYaw - (player.chaseYaw || 0)) * Math.min(1, dt * (steer !== 0 ? 11.5 : 8.5));
+        player.chaseCamYaw = (player.chaseCamYaw || 0) + (player.chaseYaw * 0.86 - (player.chaseCamYaw || 0)) * Math.min(1, dt * 8.5);
       } else {
         const targetYaw = -turnRatio * 0.082;
         player.yaw += (targetYaw - player.yaw) * Math.min(1, dt * 8.5);
@@ -2481,10 +2481,10 @@ window.TRGame = (() => {
         const drvX = -0.34;
         const bobY = Math.sin(player.bob) * 0.004;
         if (camMode === 2) {
-          // Outside 3rd-Person Chase Camera: always follows straight behind the car's heading as it turns smoothly along the road!
+          // Outside 3rd-Person Chase Camera: moves & rotates dynamically behind the car as it points decisively into each turn!
           const cYaw = player.chaseCamYaw || 0;
-          const camDist = 5.05;
-          const lookDist = 16.0;
+          const camDist = 5.15;
+          const lookDist = 18.0;
           camOut.eye[0] = player.x + Math.sin(cYaw) * camDist;
           camOut.eye[1] = 1.92;
           camOut.eye[2] = Math.cos(cYaw) * camDist;
