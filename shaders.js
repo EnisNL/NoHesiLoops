@@ -764,23 +764,28 @@ window.TRShaders = (() => {
     float lampZ0 = (baseIdx - 0.5) * lampSpacing + uTunnelScroll;
 
     float shadowOcc = 0.0;
+    float contactCore = 0.0;
     vec3 carLightBounce = vec3(0.0);
     for (int i = 0; i < 6; i++) {
       if (i >= uShadowCount) break;
       vec4 sb = uShadowBoxes[i];
       vec2 rel = vec2(vWorldRoadX - sb.x, vWorldPos.z - sb.y);
 
-      // 1) Razor-grounded deep contact AO core directly under chassis & tires
-      float dCore = boxDist(rel, sb.zw);
-      float coreSh = (1.0 - smoothstep(-0.08, 0.48, dCore)) * 0.94;
+      // 1) Ultra-grounded deep contact AO core directly under chassis & 4 tire footprints (anchors tires firmly onto asphalt!)
+      float dCore = boxDist(rel, sb.zw * vec2(0.92, 0.94));
+      float tightCore = (1.0 - smoothstep(-0.12, 0.24, dCore)) * 0.97;
+      // Wide, buttery-soft feathered ambient penumbra around the entire vehicle!
+      float softPenumbra = (1.0 - smoothstep(-0.05, 1.25, dCore)) * 0.54;
+      float coreSh = max(tightCore, softPenumbra);
+      contactCore = max(contactCore, tightCore);
 
-      // 2) Sweeping overhead-lamp projected shadow (moves forward/back under each ceiling LED!)
+      // 2) Soft sweeping overhead-lamp projected shadow (glides smoothly forward/back under each ceiling LED!)
       float lampSideX = sb.x >= 0.0 ? 3.8 : -3.8;
-      float castH = sb.w > 3.2 ? 0.65 : 0.36;
+      float castH = sb.w > 3.2 ? 0.65 : 0.38;
       float dz0 = sb.y - lampZ0;
-      float w0 = 1.0 / (1.0 + dz0 * dz0 * 0.015);
-      vec2 off0 = clamp(vec2(sb.x - lampSideX, dz0) * castH, vec2(-2.8, -4.2), vec2(2.8, 4.2));
-      float cast0 = (1.0 - smoothstep(0.0, 1.05, boxDist(rel - off0, sb.zw * 1.04))) * 0.62 * w0;
+      float w0 = 1.0 / (1.0 + dz0 * dz0 * 0.014);
+      vec2 off0 = clamp(vec2(sb.x - lampSideX, dz0) * castH, vec2(-2.8, -4.4), vec2(2.8, 4.4));
+      float cast0 = (1.0 - smoothstep(-0.10, 1.45, boxDist(rel - off0, sb.zw * 1.06))) * 0.58 * w0;
 
       shadowOcc = max(shadowOcc, max(coreSh, cast0));
 
@@ -845,8 +850,8 @@ window.TRShaders = (() => {
 
     vec2 ugDiff = vWorldPos.xz - uUnderglowPos.xz;
     float ugDist2 = dot(ugDiff, ugDiff);
-    float ugPool = exp(-ugDist2 * 0.95) * (0.35 + wet * 0.55);
-    directLight += uUnderglowColor * ugPool * 0.24;
+    float ugPool = exp(-ugDist2 * 0.95) * (0.28 + wet * 0.42) * (1.0 - contactCore * 0.85);
+    directLight += uUnderglowColor * ugPool * 0.14;
 
     // Flashing red/blue police strobe reflection pool across the wet asphalt behind you!
     if (dot(uPoliceColor, uPoliceColor) > 0.01) {
@@ -865,14 +870,14 @@ window.TRShaders = (() => {
       vec3 r0 = texture(uReflTex, rUv).rgb;
       vec3 r1 = texture(uReflTex, clamp(rUv + vec2(blurR, blurR * 1.3), 0.003, 0.997)).rgb;
       vec3 r2 = texture(uReflTex, clamp(rUv - vec2(blurR, blurR * 1.3), 0.003, 0.997)).rgb;
-      reflColor = (r0 * 0.50 + (r1 + r2) * 0.25) * mix(0.18, 1.0, shadowVis);
+      reflColor = (r0 * 0.50 + (r1 + r2) * 0.25) * mix(0.02, 1.0, shadowVis);
     }
 
     float fRoad = clamp(1.0 - NdotV, 0.0, 1.0);
     float fRoad2 = fRoad * fRoad;
     float fresnel = 0.06 + 0.94 * (fRoad2 * fRoad2);
-    float reflStrength = clamp(fresnel * wet * (0.62 + 0.68 * puddle) * uUsePlanar, 0.0, 0.91);
-    vec3 color = mix(asphalt * uFogColor * 0.56 * shadowVis + directLight, reflColor * 1.16 + directLight * 0.50, reflStrength);
+    float reflStrength = clamp(fresnel * wet * (0.62 + 0.68 * puddle) * uUsePlanar * (1.0 - contactCore * 0.92), 0.0, 0.91);
+    vec3 color = mix(asphalt * uFogColor * 0.56 * shadowVis + directLight * (1.0 - contactCore * 0.65), reflColor * 1.16 + directLight * 0.50, reflStrength);
 
     float fdR = vDist * uFogDensity;
     float fogFactor = 1.0 - exp(-fdR * fdR * 0.95);
