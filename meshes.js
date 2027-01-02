@@ -2514,30 +2514,44 @@ window.TRMeshes = (() => {
       const seatBackH = Math.min(maxY * 0.74 - (cabFloorY + 0.15), isTallSuv ? 0.62 : 0.36);
       const headY = Math.min(maxY * 0.82, cabFloorY + 0.15 + seatBackH + 0.08);
 
-      // 0. Solid Matte-Black Underbody Belly Pan, Axles & 4 Inner Wheel-Well Liners (completely seals hollow G63 undercarriage!)
+      // 0. Solid Matte-Black Underbody Belly Pan, Axles & 4 Inner Wheel-Well Liners (tucked STRICTLY inside bumpers so NOTHING ever pokes out!)
       if (isTallSuv) {
+        // Mercedes-AMG G63: keep belly pan & bulkheads strictly between the front & rear axles so zero blocks stick out front or rear!
+        const zF = Math.max(minZ + 0.72, trueFrontZ + 0.10);
+        const zR = Math.min(maxZ - 0.68, trueRearZ - 0.10);
         B.rubber.addSmoothLoft([
-          { z: minZ + 0.26, pts: [[-0.64, 0.33], [0.64, 0.33], [0.66, 0.48], [-0.66, 0.48]] },
-          { z: maxZ - 0.22, pts: [[-0.64, 0.33], [0.64, 0.33], [0.66, 0.48], [-0.66, 0.48]] }
+          { z: zF, pts: [[-0.58, 0.38], [0.58, 0.38], [0.60, 0.52], [-0.60, 0.52]] },
+          { z: zR, pts: [[-0.58, 0.38], [0.58, 0.38], [0.60, 0.52], [-0.60, 0.52]] }
         ], true, true);
-        // Solid Front & Rear Axles + Differential Housings
+        // Solid Front & Rear Axles + Differential Housings + Recessed Wheel-Well Drums
         for (const wz of [trueFrontZ, trueRearZ]) {
-          B.carbon.addCylinder([-trueWheelX + 0.06, wy, wz], [trueWheelX - 0.06, wy, wz], 0.048, 0.048, 10, true);
-          B.carbon.addSphere(0.08, wy, wz, 0.11, 0.11, 0.11, 7, 10);
+          B.carbon.addCylinder([-trueWheelX + 0.08, wy, wz], [trueWheelX - 0.08, wy, wz], 0.045, 0.045, 10, true);
+          B.carbon.addSphere(0.08, wy, wz, 0.10, 0.10, 0.10, 7, 10);
           for (const s of [-1, 1]) {
-            // Solid Matte-Black Inner Wheel-Well Drum behind each wheel arch so you never see through the wheel wells!
-            B.rubber.addCylinder([s * (trueWheelX - 0.22), wy + 0.10, wz], [s * (trueWheelX - 0.06), wy + 0.10, wz], 0.39, 0.39, 14, true);
+            B.rubber.addCylinder([s * (trueWheelX - 0.24), wy + 0.08, wz], [s * (trueWheelX - 0.08), wy + 0.08, wz], 0.36, 0.36, 14, true);
           }
         }
-        // Solid Full-Height Engine Firewall & Rear Cargo Bulkhead inside the tall G63 body
+        // Strictly recessed interior cabin bulkhead (well inside front hood & rear tailgate)
         B.rubber.addSmoothLoft([
-          { z: minZ + 0.40, pts: [[-0.68, 0.44], [0.68, 0.44], [0.66, 1.06], [-0.66, 1.06]] },
-          { z: zCtr - len * 0.22, pts: [[-0.72, 0.44], [0.72, 0.44], [0.70, 1.12], [-0.70, 1.12]] }
+          { z: zF + 0.16, pts: [[-0.60, 0.48], [0.60, 0.48], [0.58, 0.96], [-0.58, 0.96]] },
+          { z: zR - 0.16, pts: [[-0.60, 0.48], [0.60, 0.48], [0.58, 0.96], [-0.58, 0.96]] }
+        ], true, true);
+      } else if (carId === 'modena-giulia') {
+        // 2025 Xiaomi YU7 Max: solid matte-black underbody pan, wheel-well liners & sealed inner cabin core (zero gaps, zero poke-through!)
+        B.rubber.addSmoothLoft([
+          { z: -1.68, pts: [[-0.64, 0.29], [0.64, 0.29], [0.66, 0.44], [-0.66, 0.44]] },
+          { z:  1.68, pts: [[-0.64, 0.29], [0.64, 0.29], [0.66, 0.44], [-0.66, 0.44]] }
         ], true, true);
         B.rubber.addSmoothLoft([
-          { z: zCtr + len * 0.22, pts: [[-0.72, 0.44], [0.72, 0.44], [0.70, 1.02], [-0.70, 1.02]] },
-          { z: maxZ - 0.14, pts: [[-0.70, 0.44], [0.70, 0.44], [0.68, 1.00], [-0.68, 1.00]] }
+          { z: -1.38, pts: [[-0.64, 0.40], [0.64, 0.40], [0.62, 0.86], [-0.62, 0.86]] },
+          { z:  1.42, pts: [[-0.64, 0.40], [0.64, 0.40], [0.62, 0.88], [-0.62, 0.88]] }
         ], true, true);
+        for (const wz of [trueFrontZ, trueRearZ]) {
+          B.carbon.addCylinder([-trueWheelX + 0.10, wy, wz], [trueWheelX - 0.10, wy, wz], 0.042, 0.042, 10, true);
+          for (const s of [-1, 1]) {
+            B.rubber.addCylinder([s * (trueWheelX - 0.24), wy + 0.06, wz], [s * (trueWheelX - 0.09), wy + 0.06, wz], 0.35, 0.35, 14, true);
+          }
+        }
       }
 
       // Vibrant Contrasting Painted Brake Calipers (Brembo Red / Ohlins Gold / Cyan) visible inside all 4 wheels!
