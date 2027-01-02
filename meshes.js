@@ -2429,7 +2429,26 @@ window.TRMeshes = (() => {
     const skipHeavyNpcRubber = Boolean(isNpc && packed.hi && buckets.rubber && (buckets.rubber.i.length > 60000));
 
     let minZ = 1e9, maxZ = -1e9, maxX = 0.85, maxY = 1.35;
-    for (const key of Object.keys(buckets)) {
+    // First pass over non-glass buckets to determine exact car bounds (minZ, maxZ, maxY)
+    const bucketKeys = Object.keys(buckets);
+    for (const key of bucketKeys) {
+      if (key === 'glass') continue;
+      const src = buckets[key];
+      const pBytes = decodeB64(src.p);
+      const p = new Int16Array(pBytes.buffer, pBytes.byteOffset, pBytes.byteLength >> 1);
+      const vCount = (p.length / 3) | 0;
+      for (let v = 0; v < vCount; v++) {
+        const px = p[v * 3] * 0.001, py = p[v * 3 + 1] * 0.001, pz = p[v * 3 + 2] * 0.001;
+        if (pz < minZ) minZ = pz;
+        if (pz > maxZ) maxZ = pz;
+        if (py > maxY) maxY = py;
+        if (Math.abs(px) > maxX) maxX = Math.abs(px);
+      }
+    }
+    const tailYLim = Math.min(1.06, maxY * 0.74);
+    const headYLim = Math.min(0.96, maxY * 0.66);
+
+    for (const key of bucketKeys) {
       if (fastNpcWheels && (key === 'wheelRubber' || key === 'wheelRim')) continue;
       if (skipHeavyNpcRubber && key === 'rubber') continue;
       const target = B[key];
@@ -2446,17 +2465,25 @@ window.TRMeshes = (() => {
       const vCount = (p.length / 3) | 0;
       for (let v = 0; v < vCount; v++) {
         const px = p[v * 3] * 0.001, py = p[v * 3 + 1] * 0.001, pz = p[v * 3 + 2] * 0.001;
-        if (pz < minZ) minZ = pz;
-        if (pz > maxZ) maxZ = pz;
-        if (py > maxY) maxY = py;
-        if (Math.abs(px) > maxX) maxX = Math.abs(px);
         target.pushVert(
           px, py, pz,
           n[v * 3] / 127, n[v * 3 + 1] / 127, n[v * 3 + 2] / 127,
           px * 0.5 + 0.5, pz * 0.5 + 0.5
         );
       }
-      for (let t = 0; t < idx.length; t++) target.idx.push(idx[t]);
+      if (key === 'glass') {
+        // Strip opaque outer headlight/taillight glass covers so the glowing HDR red taillights & white headlights shine cleanly through!
+        for (let t = 0; t < idx.length; t += 3) {
+          const i0 = idx[t] * 3, i1 = idx[t + 1] * 3, i2 = idx[t + 2] * 3;
+          const cy = (p[i0 + 1] + p[i1 + 1] + p[i2 + 1]) * 0.001 / 3;
+          const cz = (p[i0 + 2] + p[i1 + 2] + p[i2 + 2]) * 0.001 / 3;
+          if (cz >= maxZ - 0.58 && cy <= tailYLim) continue;
+          if (cz <= minZ + 0.68 && cy <= headYLim) continue;
+          target.idx.push(idx[t], idx[t + 1], idx[t + 2]);
+        }
+      } else {
+        for (let t = 0; t < idx.length; t++) target.idx.push(idx[t]);
+      }
     }
 
     if (fastNpcWheels) {
