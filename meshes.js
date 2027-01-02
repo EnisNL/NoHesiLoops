@@ -1291,8 +1291,9 @@ window.TRMeshes = (() => {
     return finalizeBucket(gl, B);
   }
 
-  // Distinct Off-Road 4x4 Jeep #2 (Rugged Wrangler/Defender style — completely different from player's AMG G63!)
+  // Distinct Off-Road 4x4 Jeep #2 (Real 3D Trail SUV GLB — completely different from player's AMG G63!)
   function buildJeep2(gl) {
+    if (window.TRCarModels && window.TRCarModels.npc_jeep2) return buildFromPackedCar(gl, window.TRCarModels.npc_jeep2, true);
     const B = makeBucket();
     // Rugged tall boxy off-road chassis + sloped front hood + upright windshield
     B.paint.addSmoothLoft([
@@ -3122,10 +3123,24 @@ window.TRMeshes = (() => {
     };
   }
 
+  // Real 3D Luxury GT Coupe, Euro Station Wagon & Classic Pickup Truck NPC Models
+  function buildCoupe(gl) {
+    if (window.TRCarModels && window.TRCarModels.npc_coupe) return buildFromPackedCar(gl, window.TRCarModels.npc_coupe, true);
+    return buildSedan(gl);
+  }
+  function buildWagon(gl) {
+    if (window.TRCarModels && window.TRCarModels.npc_wagon) return buildFromPackedCar(gl, window.TRCarModels.npc_wagon, true);
+    return buildSedan(gl);
+  }
+  function buildPickup(gl) {
+    if (window.TRCarModels && window.TRCarModels.npc_pickup) return buildFromPackedCar(gl, window.TRCarModels.npc_pickup, true);
+    return buildSUV(gl);
+  }
+
   return {
     SCOOTER_CATALOG, CAR_CATALOG, PAINT_CATALOG, LED_CATALOG, TRIM_CATALOG, HELMET_CATALOG, GOGGLE_CATALOG, UPGRADE_CATALOG, CAR_UPGRADE_CATALOG,
     buildScooterModel, buildScooterParts, buildRiderModel, buildPlayerCar, buildCarCockpit,
-    buildSupercar, buildSedan, buildHatchback, buildMuscle, buildVan, buildSUV, buildJeep2, buildExhaustFlame, buildPoliceCar, buildBoxTruck, buildSemiTruck,
+    buildSupercar, buildCoupe, buildSedan, buildWagon, buildHatchback, buildMuscle, buildVan, buildSUV, buildJeep2, buildPickup, buildExhaustFlame, buildPoliceCar, buildBoxTruck, buildSemiTruck,
     buildTunnelSegment, buildRoadMesh, buildVolumetricCone, buildPickupMesh
   };
 })();
