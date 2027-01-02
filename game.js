@@ -690,7 +690,7 @@ window.TRGame = (() => {
         speed: (isCar ? 70 : 50) / 3.6,
         topCapKmh: sc.topKmh,
         fullThrottleTime: 0,
-        lean: 0, yaw: 0, pitch: 0, bob: 0,
+        lean: 0, yaw: 0, chaseYaw: 0, pitch: 0, bob: 0,
         wheelRot: 0, steerWheelRot: 0, steerHold: 0,
         gear: isCar ? Math.max(1, Math.min(8, Math.floor(70 / 33) + 1)) : 1,
         shiftAnim: 0, shiftDir: 1, flameTimer: 0, wasAccel: false,
@@ -1033,6 +1033,11 @@ window.TRGame = (() => {
         player.yaw += (-expYaw - player.yaw) * Math.min(1, dt * 9.5);
         player.lean += (expLean - player.lean) * Math.min(1, dt * 7.8);
         player.steerWheelRot += (expWheel - player.steerWheelRot) * Math.min(1, dt * 11.0);
+        // Outside-camera realistic heading physics: car nose aligns with true travel velocity vector + crisp front-tire turn-in bite!
+        const velHeading = Math.atan2(-player.vx, Math.max(12.0, player.speed));
+        const biteSlip = -Math.sign(player.steerHold) * Math.pow(hMag, 1.25) * 0.055;
+        const targetChaseYaw = Math.max(-0.26, Math.min(0.26, velHeading * 1.18 + biteSlip));
+        player.chaseYaw = (player.chaseYaw || 0) + (targetChaseYaw - (player.chaseYaw || 0)) * Math.min(1, dt * (steer !== 0 ? 11.5 : 8.5));
       } else {
         const targetYaw = -turnRatio * 0.082;
         player.yaw += (targetYaw - player.yaw) * Math.min(1, dt * 8.5);
@@ -2086,7 +2091,7 @@ window.TRGame = (() => {
             const bobY = Math.sin(player.bob) * (isCar ? 0.0035 : 0.007) + vibY + (isCar ? (player.suspY || 0) : 0);
             if (isCar) {
               if (camMode === 2) {
-                drawPlayerCarAt(u, player.x + vibX, bobY, 0, player.pitch, player.yaw * 0.42, player.lean + vibRoll * 0.4, player.wheelRot, -player.steerWheelRot * 0.48, player.speed, player.braking);
+                drawPlayerCarAt(u, player.x + vibX, bobY, 0, player.pitch, player.chaseYaw || 0, player.lean + vibRoll * 0.4, player.wheelRot, -player.steerWheelRot * 0.58, player.speed, player.braking);
               } else {
                 drawCarCockpitAt(activePBR, viewProj, camPos, clipPlaneY, curveVal, player.x + vibX, bobY, 0, player.pitch, player.yaw, player.lean + vibRoll * 0.4, directOut);
               }
@@ -2469,11 +2474,11 @@ window.TRGame = (() => {
         const drvX = -0.34;
         const bobY = Math.sin(player.bob) * 0.004;
         if (camMode === 2) {
-          // Rock-steady gimbal-locked 3rd-Person Chase Camera with silky lateral trail so the car visibly swirls left & right!
-          camOut.eye[0] = chaseCamX;
+          // Outside 3rd-Person Chase Camera: locked dead-straight behind the car while the car turns smoothly into its travel heading!
+          camOut.eye[0] = player.x;
           camOut.eye[1] = 1.94;
           camOut.eye[2] = 5.05;
-          camOut.target[0] = chaseCamX + (player.x - chaseCamX) * 0.35 + curveCurrent * 0.12;
+          camOut.target[0] = player.x + curveCurrent * 0.12;
           camOut.target[1] = 0.96;
           camOut.target[2] = -14.0;
         } else if (camMode === 1) {
