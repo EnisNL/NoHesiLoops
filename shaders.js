@@ -356,36 +356,78 @@ window.TRShaders = (() => {
     float bumpH = 0.0;
     float bumpStrength = 0.0;
 
-    // Run full micro-surface detail & scratches on main pass within crisp close/mid range (saves ~35% ALU!)
+    // Run full micro-surface detail within crisp range (extended to 68m for tunnel walls/concrete with automatic fwidth AA!)
+    bool wallDetail = (uDetailPass > 0.5) && (vDist < 68.0);
     bool fullDetail = (uDetailPass > 0.5) && (vDist < 26.0);
-    if (fullDetail && uTilePattern > 0.5 && uTilePattern < 1.5) {
-      // 1: Ceramic glazed highway tunnel tiles with subtle wet condensation sheen
-      vec2 tileUv = vec2((vWorldPos.z - uTunnelScroll) * 1.25, vWorldPos.y * 2.4);
+    if (wallDetail && uTilePattern > 0.5 && uTilePattern < 1.5) {
+      // 1: Photorealistic Subway-Bond Glazed Tunnel Wall Tiles + Precast Expansion Joints + Exhaust Soot + Wet Water-Seepage Streaks!
+      float zWorld = vWorldPos.z - uTunnelScroll;
+      float rowIdx = floor(vWorldPos.y * 2.8);
+      float stagger = mod(rowIdx, 2.0) * 0.5;
+      vec2 tileUv = vec2(zWorld * 1.45 + stagger, vWorldPos.y * 2.8);
       vec2 fw = fwidth(tileUv);
-      float gEdge = clamp(max(fw.x, fw.y) * 1.5, 0.012, 0.14);
+      float aaFade = 1.0 - smoothstep(0.18, 0.55, max(fw.x, fw.y));
+      float gEdge = clamp(max(fw.x, fw.y) * 1.45, 0.010, 0.14);
       vec2 g = abs(fract(tileUv) - 0.5);
-      float grout = smoothstep(0.47 - gEdge, 0.495, max(g.x, g.y)) * (1.0 - smoothstep(0.25, 0.65, max(fw.x, fw.y)));
-      float vary = hash12(floor(tileUv)) * 0.09 - 0.045;
-      float grime = smoothstep(1.35, 0.26, vWorldPos.y) * 0.34;
-      albedo = mix(albedo + vary, albedo * 0.28, grout) * (1.0 - grime);
-      roughness = mix(roughness * 0.84 + grime * 0.34, 0.90, grout);
-      clearcoat = mix(clearcoat * 1.15, 0.0, grout);
-      bumpH = (1.0 - grout) * 0.48;
-      bumpStrength = 0.18;
+      float grout = smoothstep(0.468 - gEdge, 0.494, max(g.x, g.y)) * aaFade;
+      // Subtle beveled pillow highlight near tile edge
+      float bevel = smoothstep(0.40, 0.47, max(g.x, g.y)) * (1.0 - grout) * aaFade;
+      // Vertical precast panel expansion joints every 3.6m along tunnel
+      float panelU = fract(zWorld / 3.6);
+      float pFw = fwidth(zWorld / 3.6);
+      float expJoint = smoothstep(0.486 - clamp(pFw * 1.5, 0.004, 0.06), 0.498, abs(panelU - 0.5)) * (1.0 - smoothstep(0.15, 0.45, pFw));
+      // Per-tile ceramic glaze tone variation + subtle porcelain sheen micro-texture
+      vec2 tileId = floor(tileUv);
+      float vary = (hash12(tileId) - 0.5) * 0.11;
+      float microGrain = vnoise(vec2(zWorld * 3.8, vWorldPos.y * 3.8));
+      // Organic road-spray & diesel exhaust grime rising from the curb
+      float sprayNoise = vnoise(vec2(zWorld * 0.55, vWorldPos.y * 1.6));
+      float grime = smoothstep(1.65, 0.18, vWorldPos.y + (sprayNoise - 0.5) * 0.45) * 0.46;
+      // Damp vertical water-seepage streaks dripping from upper joints (darker, ultra-glossy wet clearcoat!)
+      float streakSeed = vnoise(vec2(zWorld * 0.85, vWorldPos.y * 0.22));
+      float damp = smoothstep(0.62, 0.84, streakSeed) * smoothstep(0.15, 1.4, vWorldPos.y) * 0.75;
+      // Subtle horizontal safety reflective trim line at y ~ 1.05m
+      float safetyBand = (1.0 - smoothstep(0.032, 0.055, abs(vWorldPos.y - 1.05))) * 0.22;
+
+      vec3 tileCol = albedo * (0.94 + vary + (microGrain - 0.5) * 0.08) + vec3(safetyBand * 0.12);
+      tileCol = mix(tileCol, tileCol * 0.24, max(grout, expJoint));
+      // Grime darkens & warms slightly; damp water seepage deepens glaze color
+      tileCol = tileCol * (1.0 - grime * 0.82) * (1.0 - damp * 0.28);
+      albedo = tileCol;
+      roughness = mix(clamp(roughness * 0.72 + grime * 0.48 - damp * 0.16, 0.07, 0.88), 0.92, max(grout, expJoint));
+      clearcoat = mix(clamp(clearcoat * 1.20 + damp * 0.55 - grime * 0.45, 0.0, 1.0), 0.0, max(grout, expJoint));
+      ccRough = mix(0.10, 0.03, damp);
+      bumpH = (1.0 - grout) * 0.52 - bevel * 0.16 - expJoint * 0.65 + (microGrain - 0.5) * 0.08;
+      bumpStrength = 0.34;
     } else if (fullDetail && uTilePattern >= 1.5 && uTilePattern < 2.5) {
       // 2: Silky Satin-Gloss Forged Carbon (zero moire lines, zero pixel shimmer, max FPS!)
       albedo *= 0.88;
       roughness = clamp(roughness * 0.90, 0.14, 0.42);
-    } else if (fullDetail && uTilePattern >= 2.5 && uTilePattern < 3.5) {
-      // 3: Smooth cast highway concrete with formwork seams & exhaust soot
-      vec2 cpos = vec2((vWorldPos.z - uTunnelScroll) * 1.1, vWorldPos.y * 1.3);
-      float pit = vnoise(cpos * 4.2);
-      float seam = smoothstep(0.47, 0.498, abs(fract(cpos.x * 0.25) - 0.5));
-      float soot = smoothstep(3.2, 5.5, vWorldPos.y) * 0.24;
-      albedo = albedo * (0.85 + pit * 0.26) * (1.0 - seam * 0.34 - soot);
-      roughness = clamp(roughness + (1.0 - pit) * 0.12, 0.55, 0.96);
-      bumpH = pit * 0.40 - seam * 0.32;
-      bumpStrength = 0.18;
+    } else if (wallDetail && uTilePattern >= 2.5 && uTilePattern < 3.5) {
+      // 3: Photorealistic Cast-in-Place Architectural Tunnel Concrete (Formwork Seams, Tie-Rod Dimples, Aggregate Grain, Moisture & Exhaust Soot!)
+      float zWorld = vWorldPos.z - uTunnelScroll;
+      vec2 cpos = vec2(zWorld * 0.95, vWorldPos.y * 1.15);
+      float coarse = vnoise(cpos * 1.6);
+      float med    = vnoise(cpos * 4.8);
+      float fine   = vnoise(cpos * 12.5);
+      float agg    = coarse * 0.48 + med * 0.34 + fine * 0.18;
+      // Formwork panel grid seams (3.2m x 1.6m panels) with smooth fwidth antialiasing
+      vec2 panUv = vec2(zWorld / 3.2, vWorldPos.y / 1.6);
+      vec2 pFw = fwidth(panUv);
+      float pFade = 1.0 - smoothstep(0.15, 0.50, max(pFw.x, pFw.y));
+      vec2 pDist = abs(fract(panUv) - 0.5);
+      float seam = smoothstep(0.478 - clamp(max(pFw.x, pFw.y) * 1.4, 0.008, 0.08), 0.496, max(pDist.x, pDist.y)) * pFade;
+      // Subtle recessed tie-rod bolt dimples inside each formwork panel
+      vec2 boltUv = abs(fract(panUv * 2.0) - 0.5);
+      float bolt = (1.0 - smoothstep(0.035, 0.068, length(boltUv))) * pFade * 0.45;
+      // Exhaust soot darkening near tunnel crown + damp concrete seepage blotches
+      float soot = smoothstep(3.0, 5.6, vWorldPos.y) * (0.24 + coarse * 0.16);
+      float wetPatch = smoothstep(0.64, 0.86, vnoise(vec2(zWorld * 0.45, vWorldPos.y * 0.30))) * 0.55;
+      albedo = albedo * (0.76 + agg * 0.40) * (1.0 - seam * 0.42 - bolt * 0.35 - soot) * (1.0 - wetPatch * 0.30);
+      roughness = clamp(roughness + (1.0 - agg) * 0.16 - wetPatch * 0.42, 0.24, 0.96);
+      clearcoat = max(clearcoat, wetPatch * 0.45);
+      bumpH = agg * 0.50 - seam * 0.45 - bolt * 0.38;
+      bumpStrength = 0.30;
     } else if (fullDetail && uTilePattern >= 3.5 && uTilePattern < 4.5) {
       // 4: Corrugated brushed aluminum truck trailer with seams & road spray
       float ribFade = 1.0 - smoothstep(0.25, 1.1, fwidth(vWorldPos.z * 14.0));
