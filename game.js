@@ -90,13 +90,16 @@ window.TRGame = (() => {
   const LANE_X = [-5.7, -1.9, 1.9, 5.7];
   const WALL_HALF_W = 7.95;
   const VEHICLE_SPECS = {
-    supercar:  { halfW: 0.92, lenF: 2.28, lenR: 2.30, cornerR: 0.24, minKmh: 96, maxKmh: 114, isTruck: false },
-    muscle:    { halfW: 0.94, lenF: 2.42, lenR: 2.40, cornerR: 0.22, minKmh: 90, maxKmh: 106, isTruck: false },
-    sedan:     { halfW: 0.89, lenF: 2.36, lenR: 2.38, cornerR: 0.22, minKmh: 80, maxKmh: 94,  isTruck: false },
-    hatchback: { halfW: 0.84, lenF: 1.98, lenR: 2.02, cornerR: 0.22, minKmh: 76, maxKmh: 90,  isTruck: false },
-    suv:       { halfW: 0.94, lenF: 2.40, lenR: 2.40, cornerR: 0.20, minKmh: 72, maxKmh: 85,  isTruck: false },
-    jeep2:     { halfW: 0.96, lenF: 2.22, lenR: 2.28, cornerR: 0.18, minKmh: 70, maxKmh: 84,  isTruck: false },
-    van:       { halfW: 0.96, lenF: 2.58, lenR: 2.60, cornerR: 0.18, minKmh: 68, maxKmh: 79,  isTruck: false },
+    supercar:  { halfW: 0.94, lenF: 2.32, lenR: 2.34, cornerR: 0.24, minKmh: 96, maxKmh: 114, isTruck: false },
+    coupe:     { halfW: 0.92, lenF: 2.38, lenR: 2.40, cornerR: 0.22, minKmh: 92, maxKmh: 110, isTruck: false },
+    muscle:    { halfW: 0.94, lenF: 2.35, lenR: 2.35, cornerR: 0.22, minKmh: 90, maxKmh: 106, isTruck: false },
+    sedan:     { halfW: 0.92, lenF: 2.36, lenR: 2.36, cornerR: 0.22, minKmh: 82, maxKmh: 96,  isTruck: false },
+    wagon:     { halfW: 0.90, lenF: 2.38, lenR: 2.38, cornerR: 0.22, minKmh: 78, maxKmh: 92,  isTruck: false },
+    hatchback: { halfW: 0.88, lenF: 2.20, lenR: 2.22, cornerR: 0.22, minKmh: 78, maxKmh: 94,  isTruck: false },
+    suv:       { halfW: 0.96, lenF: 2.40, lenR: 2.42, cornerR: 0.20, minKmh: 74, maxKmh: 88,  isTruck: false },
+    jeep2:     { halfW: 0.96, lenF: 2.36, lenR: 2.38, cornerR: 0.18, minKmh: 70, maxKmh: 84,  isTruck: false },
+    pickup:    { halfW: 0.96, lenF: 2.52, lenR: 2.54, cornerR: 0.18, minKmh: 70, maxKmh: 84,  isTruck: false },
+    van:       { halfW: 1.00, lenF: 2.62, lenR: 2.64, cornerR: 0.18, minKmh: 68, maxKmh: 79,  isTruck: false },
     box:       { halfW: 1.14, lenF: 3.62, lenR: 3.66, cornerR: 0.12, minKmh: 64, maxKmh: 74,  isTruck: true },
     semi:      { halfW: 1.21, lenF: 7.42, lenR: 7.60, cornerR: 0.12, minKmh: 58, maxKmh: 68,  isTruck: true }
   };
@@ -584,13 +587,16 @@ window.TRGame = (() => {
           const activeSc = getActiveScooterSpec();
           riderMeshes[activeSc.id] = window.TRMeshes.buildRiderModel(gl, activeSc);
         }],
-        ['Sculpting Rounded Traffic Fleet...', () => {
+        ['Loading 10 Real 3D Web Traffic Models & Commercial Trucks...', () => {
           vehicleMeshes.supercar  = window.TRMeshes.buildSupercar(gl);
+          vehicleMeshes.coupe     = window.TRMeshes.buildCoupe(gl);
           vehicleMeshes.muscle    = window.TRMeshes.buildMuscle(gl);
           vehicleMeshes.sedan     = window.TRMeshes.buildSedan(gl);
+          vehicleMeshes.wagon     = window.TRMeshes.buildWagon(gl);
           vehicleMeshes.hatchback = window.TRMeshes.buildHatchback(gl);
           vehicleMeshes.suv       = window.TRMeshes.buildSUV(gl);
           vehicleMeshes.jeep2     = window.TRMeshes.buildJeep2(gl);
+          vehicleMeshes.pickup    = window.TRMeshes.buildPickup(gl);
           vehicleMeshes.van       = window.TRMeshes.buildVan(gl);
           vehicleMeshes.box       = window.TRMeshes.buildBoxTruck(gl);
           vehicleMeshes.semi      = window.TRMeshes.buildSemiTruck(gl);
@@ -763,23 +769,17 @@ window.TRGame = (() => {
       if (!type) {
         const r = Math.random();
         if (isRightLane) {
-          const truckChance = lane === 3 ? 0.60 : 0.34;
+          const truckChance = lane === 3 ? 0.46 : 0.26;
           if (r < truckChance * 0.56) type = 'semi';
           else if (r < truckChance) type = 'box';
-          else if (r < truckChance + 0.16) type = 'van';
-          else if (r < truckChance + 0.30) type = 'suv';
-          else if (r < truckChance + 0.44) type = 'jeep2';
-          else if (r < truckChance + 0.62) type = 'sedan';
-          else if (r < truckChance + 0.80) type = 'hatchback';
-          else type = 'muscle';
+          else {
+            const rightPool = ['van', 'pickup', 'suv', 'jeep2', 'wagon', 'sedan', 'hatchback', 'muscle', 'coupe'];
+            type = rightPool[Math.floor(Math.random() * rightPool.length)];
+          }
         } else {
-          // Left lanes (0 & 1): 3 distinct sedans (sedan, muscle, hatchback) + 2 distinct jeeps (suv, jeep2) + 1 van (never trucks!)
-          if (r < 0.24) type = 'sedan';
-          else if (r < 0.48) type = 'muscle';
-          else if (r < 0.68) type = 'hatchback';
-          else if (r < 0.80) type = 'suv';
-          else if (r < 0.92) type = 'jeep2';
-          else type = 'van';
+          // Left lanes (0 & 1): All 10 distinct real 3D web NPC cars (supercar, coupe, muscle, sedan, wagon, hatchback, suv, jeep2, pickup, van)!
+          const leftPool = ['supercar', 'coupe', 'muscle', 'sedan', 'wagon', 'hatchback', 'suv', 'jeep2', 'pickup', 'van'];
+          type = leftPool[Math.floor(Math.random() * leftPool.length)];
         }
       }
       const spec = VEHICLE_SPECS[type];
