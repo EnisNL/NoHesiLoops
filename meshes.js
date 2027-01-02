@@ -2425,8 +2425,14 @@ window.TRMeshes = (() => {
       B._wheelMeta = null;
     }
 
-    // For realistic high-res NPC traffic cars, replace ultra-dense 50K+ wheel/rubber meshes with fast 800-tri spinning alloys for max FPS!
-    const fastNpcWheels = Boolean(isNpc && packed.hi && hasTrueWheels);
+    // For realistic high-res NPC traffic cars, always use ultra-fast 800-tri spinning alloys from packed.w axles for max FPS!
+    const fastNpcWheels = Boolean(isNpc && packed.hi);
+    if (fastNpcWheels) {
+      B._wheelMeta = {
+        axles: new Float32Array([trueFrontZ, trueRearZ, 999, trueWheelY]),
+        extra: new Float32Array([999, 999, trueWheelX, 0.0])
+      };
+    }
     const skipHeavyNpcRubber = Boolean(isNpc && packed.hi && buckets.rubber && (buckets.rubber.i.length > 60000));
 
     let minZ = 1e9, maxZ = -1e9, maxX = 0.85, maxY = 1.35;
@@ -2575,24 +2581,33 @@ window.TRMeshes = (() => {
       }
     }
 
-    if (isNpc && buckets.taillight) {
-      // Place sleek flush turn-signal pills directly at the exact outer taillight corners (ZERO floating boxes behind curved bumpers!)
-      const tpBytes = decodeB64(buckets.taillight.p);
-      const tp = new Int16Array(tpBytes.buffer, tpBytes.byteOffset, tpBytes.byteLength >> 1);
-      let txMax = 0.65, tySum = 0, tzMax = maxZ - 0.12, tCnt = 0;
-      for (let v = 0; v < (tp.length / 3 | 0); v++) {
-        const ax = Math.abs(tp[v * 3] * 0.001), ay = tp[v * 3 + 1] * 0.001, az = tp[v * 3 + 2] * 0.001;
-        if (az > maxZ - 0.55 && ay < maxY * 0.78) {
-          if (ax > txMax) txMax = ax;
-          if (az > tzMax) tzMax = az;
-          tySum += ay; tCnt++;
+    if (isNpc) {
+      if (!buckets.taillight) {
+        // Fallback sleek sculpted LED taillights & headlights for GLB models whose lights were merged into body material (e.g. Aventador)
+        for (const s of [-1, 1]) {
+          B.taillight.addSphere(s * (maxX * 0.66), maxY * 0.58, maxZ - 0.04, 0.22, 0.045, 0.035, 6, 10);
+          B.headlight.addSphere(s * (maxX * 0.66), maxY * 0.48, minZ + 0.08, 0.18, 0.040, 0.040, 6, 10);
         }
       }
-      const sigX = Math.min(maxX * 0.86, txMax * 0.92);
-      const sigY = tCnt > 0 ? (tySum / tCnt) : 0.76;
-      const sigZ = Math.min(maxZ - 0.02, tzMax + 0.006);
-      B.turnLeft.addSphere(-sigX, sigY, sigZ, 0.075, 0.032, 0.022, 6, 10);
-      B.turnRight.addSphere(sigX, sigY, sigZ, 0.075, 0.032, 0.022, 6, 10);
+      if (buckets.taillight) {
+        // Place sleek flush turn-signal pills directly at the exact outer taillight corners (ZERO floating boxes behind curved bumpers!)
+        const tpBytes = decodeB64(buckets.taillight.p);
+        const tp = new Int16Array(tpBytes.buffer, tpBytes.byteOffset, tpBytes.byteLength >> 1);
+        let txMax = 0.65, tySum = 0, tzMax = maxZ - 0.12, tCnt = 0;
+        for (let v = 0; v < (tp.length / 3 | 0); v++) {
+          const ax = Math.abs(tp[v * 3] * 0.001), ay = tp[v * 3 + 1] * 0.001, az = tp[v * 3 + 2] * 0.001;
+          if (az > maxZ - 0.55 && ay < maxY * 0.78) {
+            if (ax > txMax) txMax = ax;
+            if (az > tzMax) tzMax = az;
+            tySum += ay; tCnt++;
+          }
+        }
+        const sigX = Math.min(maxX * 0.86, txMax * 0.92);
+        const sigY = tCnt > 0 ? (tySum / tCnt) : 0.76;
+        const sigZ = Math.min(maxZ - 0.02, tzMax + 0.006);
+        B.turnLeft.addSphere(-sigX, sigY, sigZ, 0.075, 0.032, 0.022, 6, 10);
+        B.turnRight.addSphere(sigX, sigY, sigZ, 0.075, 0.032, 0.022, 6, 10);
+      }
     }
     return finalizeBucket(gl, B);
   }
